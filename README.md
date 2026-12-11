@@ -8,6 +8,14 @@ The regression test requests the same asymmetric tile bounds under WMS 1.1 and 1
 
 **Upstream PR under review** · [Patch and regression test](https://github.com/Leaflet/Leaflet/pull/10691/files) · [Maintainer discussion](https://github.com/Leaflet/Leaflet/pull/10691#discussion_r4885918332) · [Test run](https://github.com/kfir-contributes/Leaflet/actions/runs/48884369082)
 
+[Five-minute walkthrough with a runnable before-and-after demo](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/leaflet-wms.md)
+
+## Mapbox Polylabel · Knowing when a geometric search is finished
+
+Polylabel searches for the center of the largest circle that fits inside a polygon. On a 32 by 2 rectangle, the initial center already has clearance 1. A larger circle cannot fit across a shape only 2 units wide. Checking that bound before subdividing reduced the search from **116,466 probes to 2** at precision 0.001. Both versions returned the same point, (16, 1), and the same radius. For shapes whose initial candidates fall short of the bound, the subdivision search still runs.
+
+**Tested fork patch, shared upstream** · [Implementation and regression test](https://github.com/kfir-contributes/polylabel/commit/566e1e556031ababb35e922437e4c70c4660e57e) · [Reproducible comparison](https://github.com/kfir-contributes/polylabel/actions/runs/48889752564) · [Upstream discussion](https://github.com/mapbox/polylabel/issues/101#issuecomment-7637114787)
+
 ## Python · Regression testing and debugging
 
 | Project | What the evidence shows |
