@@ -2,7 +2,9 @@
 
 I work on Python, TypeScript and JavaScript libraries. These examples follow a bug from the first failing input to a regression test you can run.
 
-[Leaflet pull request](https://github.com/Leaflet/Leaflet/pull/10691) · [Turf geometry](#turf--the-missing-corner) · [SQLFluff parser](#sqlfluff--one-statement-or-two) · [math.js ordering](#mathjs--a-sorting-cycle-in-three-strings) · [Mido concurrency](#mido--closing-a-midi-input)
+[All six examples passed together on Linux](https://github.com/kfir-contributes/kfir-contributes/actions/runs/48992004256) · [Exact revisions and commands](https://github.com/kfir-contributes/kfir-contributes/blob/2a857b1cce5edb864f2c6c16c017f099ec48a311/.github/workflows/replay-walkthroughs.yml)
+
+[Leaflet PR](https://github.com/Leaflet/Leaflet/pull/10691) · [Turf](#turf--the-missing-corner) · [SQLFluff](#sqlfluff--one-statement-or-two) · [math.js](#mathjs--a-sorting-cycle-in-three-strings) · [Mido](#mido--closing-a-midi-input) · [Polylabel](#mapbox-polylabel--knowing-when-to-stop-searching)
 
 ## Leaflet · Getting the right map tile
 
@@ -43,8 +45,6 @@ The checker finds a triangle in a directed graph of comparison results. Its test
 **Tested fork patch** · Python · [Issue #332](https://github.com/mido/mido/issues/332) · [Code and tests](https://github.com/kfir-contributes/mido/commit/c1cd9e1af5c45e22f6a38540466d5d03c2450609) · [Reproduce the race](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/rtmidi-close.md)
 
 When a device closes, a reader waiting on an empty queue needs a wake-up signal. The patch puts a private marker behind any pending notes and passes it between readers. A simulated device exercised **600 shutdowns** with two readers. All 2,985 notes arrived exactly once, and both readers exited on every run.
-
-[Combined verification run for Leaflet, SQLFluff, Mido and math.js](https://github.com/kfir-contributes/kfir-contributes/actions/runs/48984357583)
 
 ## Mapbox Polylabel · Knowing when to stop searching
 
