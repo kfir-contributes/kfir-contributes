@@ -1,0 +1,3 @@
+# Keep the offline build and generated diagram checks identical across platforms.
+lab/** text=auto eol=lf
+*.svg text eol=lf

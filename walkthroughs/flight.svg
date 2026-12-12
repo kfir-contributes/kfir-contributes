@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title description" width="1120" height="357" viewBox="0 0 1120 357">
+  <title id="title">A sidebar shifts the center of the visible map</title>
+  <desc id="description">At 50 ms the original flight stops at longitude 6.94733198. With cancellation removed the target ends at x=256. The patch places it at x=296, centered in the remaining space.</desc>
+  <rect width="1120" height="357" rx="12" fill="#fff"/>
+  <g font-family="system-ui, sans-serif" fill="#172e47">
+    <g transform="translate(28 0)">
+    <text y="45" font-weight="700" font-size="26">Continue with the old center</text>
+    <svg y="70" width="512" height="172" viewBox="0 0 512 172" role="img" aria-label="Target at pixel 256 misses the visible center by 40 pixels." xmlns="http://www.w3.org/2000/svg"><path fill="#f2f7fa" d="M0 0H512V172H0Z"/>
+    <path d="M16 0v5 M16 172v-5 M32 0v5 M32 172v-5 M48 0v5 M48 172v-5 M64 0v11 M64 172v-11 M80 0v5 M80 172v-5 M96 0v5 M96 172v-5 M112 0v5 M112 172v-5 M128 0v11 M128 172v-11 M144 0v5 M144 172v-5 M160 0v5 M160 172v-5 M176 0v5 M176 172v-5 M192 0v11 M192 172v-11 M208 0v5 M208 172v-5 M224 0v5 M224 172v-5 M240 0v5 M240 172v-5 M256 0v11 M256 172v-11 M272 0v5 M272 172v-5 M288 0v5 M288 172v-5 M304 0v5 M304 172v-5 M320 0v11 M320 172v-11 M336 0v5 M336 172v-5 M352 0v5 M352 172v-5 M368 0v5 M368 172v-5 M384 0v11 M384 172v-11 M400 0v5 M400 172v-5 M416 0v5 M416 172v-5 M432 0v5 M432 172v-5 M448 0v11 M448 172v-11 M464 0v5 M464 172v-5 M480 0v5 M480 172v-5 M496 0v5 M496 172v-5" stroke="#a7bacc" stroke-width="2"/>
+    <path d="M0 78H512" stroke="#cad7e5" stroke-width="1.5"/>
+    <rect x="0" width="80" height="172" fill="#d1ddec"/>
+       <path d="M12 21h56m-56 12h56" stroke="#7087a1" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M296 3V169" stroke="#172e47" stroke-width="2.6" stroke-dasharray="6 6"/>
+    <circle cx="296" cy="78" r="21" stroke="#172e47" stroke-width="3.5" fill="#fff"/>
+    <circle cx="256" cy="78" r="12" fill="#b7401a" stroke="white" stroke-width="2"/>
+    <path d="M256 114v22m0-8H296m0-14v22" stroke="#b7401a" stroke-width="3" fill="none"/></svg>
+    <text x="311" y="204" fill="#b7401a" font-size="20" font-weight="600">40 px</text>
+    <text y="281" fill="#b7401a" font-size="24" font-weight="700">Target x = 256  ·  center 8.7578125° E</text>
+  </g>
+    <g transform="translate(580 0)">
+    <text y="45" font-weight="700" font-size="26">Center on the visible map</text>
+    <svg y="70" width="512" height="172" viewBox="0 0 512 172" role="img" aria-label="Target at pixel 296 lands on the visible center." xmlns="http://www.w3.org/2000/svg"><path fill="#f2f7fa" d="M0 0H512V172H0Z"/>
+    <path d="M16 0v5 M16 172v-5 M32 0v5 M32 172v-5 M48 0v5 M48 172v-5 M64 0v11 M64 172v-11 M80 0v5 M80 172v-5 M96 0v5 M96 172v-5 M112 0v5 M112 172v-5 M128 0v11 M128 172v-11 M144 0v5 M144 172v-5 M160 0v5 M160 172v-5 M176 0v5 M176 172v-5 M192 0v11 M192 172v-11 M208 0v5 M208 172v-5 M224 0v5 M224 172v-5 M240 0v5 M240 172v-5 M256 0v11 M256 172v-11 M272 0v5 M272 172v-5 M288 0v5 M288 172v-5 M304 0v5 M304 172v-5 M320 0v11 M320 172v-11 M336 0v5 M336 172v-5 M352 0v5 M352 172v-5 M368 0v5 M368 172v-5 M384 0v11 M384 172v-11 M400 0v5 M400 172v-5 M416 0v5 M416 172v-5 M432 0v5 M432 172v-5 M448 0v11 M448 172v-11 M464 0v5 M464 172v-5 M480 0v5 M480 172v-5 M496 0v5 M496 172v-5" stroke="#a7bacc" stroke-width="2"/>
+    <path d="M0 78H512" stroke="#cad7e5" stroke-width="1.5"/>
+    <rect x="0" width="80" height="172" fill="#d1ddec"/>
+       <path d="M12 21h56m-56 12h56" stroke="#7087a1" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M296 3V169" stroke="#172e47" stroke-width="2.6" stroke-dasharray="6 6"/>
+    <circle cx="296" cy="78" r="21" stroke="#172e47" stroke-width="3.5" fill="#fff"/>
+    <circle cx="296" cy="78" r="12" fill="#007459" stroke="white" stroke-width="2"/>
+    </svg>
+
+    <text y="281" fill="#007459" font-size="24" font-weight="700">Target x = 296  ·  center 7° E</text>
+  </g>
+    <text x="28" y="330" font-size="20">The dot marks the destination. The ring marks the center after the 80 px sidebar opens.</text>
+  </g>
+</svg>
