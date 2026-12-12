@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: 8d91fc0d5e620fe76d52a1572fc15c69f3ea9b2e
+          ref: 1d1a08f1c081f85f81af328640b9fbd1004effe7
           path: portfolio
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
@@ -25,22 +25,24 @@ jobs:
           python-version: '3.12'
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          repository: kfir-contributes/Leaflet
-          ref: 3e7d04b2f1c7592fe9b66bbf8768f94a43c39ea9
-          fetch-depth: 3
+          repository: Leaflet/Leaflet
+          ref: d912d524ff5d7d49a3f8ed25b555811393ca2415
+          fetch-depth: 2
           path: leaflet
           persist-credentials: false
       - name: Check both WMS protocol versions on each Leaflet revision
         run: |
-          git -C leaflet switch --detach d2ca577a1fa011f80f552416a9a1cd4ae514f3a7
+          git -C leaflet switch --detach fcecf38e383b7ce0e6924ff98d492a9e8f2ac181
           if node portfolio/walkthroughs/wms.mjs leaflet > before.log 2>&1; then
             echo "Expected the original custom CRS example to fail"
             exit 1
           fi
           grep -F 'WMS 1.3.0  bbox=10,15,25,35  expected=15,10,35,25' before.log
           grep -F 'AssertionError' before.log
-          git -C leaflet switch --detach 3e7d04b2f1c7592fe9b66bbf8768f94a43c39ea9
+          node portfolio/walkthroughs/lab/test/wms.mjs leaflet original
+          git -C leaflet switch --detach d912d524ff5d7d49a3f8ed25b555811393ca2415
           node portfolio/walkthroughs/wms.mjs leaflet
+          node portfolio/walkthroughs/lab/test/wms.mjs leaflet merged
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: kfir-contributes/sqlfluff
@@ -213,7 +215,7 @@ jobs:
           dist=../../../turf/packages/turf-line-offset/dist
           node test/replay.mjs turf "$dist/before-1735.mjs" "$dist/index.js"
           node test/replay.mjs polylabel ../../../polylabel/before.mjs ../../../polylabel/polylabel.js
-          echo "905a35b00702b2502fbad8344547023bcb2c984c5b63441dd267b5d2ee7e1b31  dist/index.html" | sha256sum --check
+          echo "6e833872a35828b1ea2e37a2de70effbabbacde92c8868648e3c4a5fc0471657  dist/index.html" | sha256sum --check
       - name: Exercise all nine chapters offline in Chrome
         working-directory: portfolio/walkthroughs/lab
         run: |
