@@ -1,0 +1,122 @@
+name: Verify Unicode offsets with both graph engines
+
+# Run only by hand. Test one reviewed, uncommitted diff against its exact parent.
+# This checks the SDK test suite. The separate corpus benchmark requires its own data.
+on:
+  workflow_dispatch:
+    inputs:
+      diff:
+        description: "UTF-8 output of git diff --full-index for the two files"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: github.actor == 'kfir-contributes' && github.repository == 'kfir-contributes/kfir-contributes' && github.ref == 'refs/heads/showcase'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 23
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        # From .github/scripts/falkordb_versions.py at the revision below.
+        engine: [v4.22.2, '6.0.2']
+    services:
+      graph:
+        image: falkordb/falkordb:${{ matrix.engine }}
+        ports: ['6379/tcp']
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      RAYON_NUM_THREADS: '2'
+      HF_HUB_DISABLE_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: FalkorDB/GraphRAG-SDK
+          ref: 907ae84c87926be75a55e5bf8952273056e5ab37
+          persist-credentials: false
+
+      - name: Check the input and add only the regression tests
+        run: |
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+
+          event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
+          data = event["inputs"]["diff"].encode()
+          expected = "9abb4225194ffb30b857193c52486f1e338042f90b8a5cfb33e8e88e72d3207b"
+          if hashlib.sha256(data).hexdigest() != expected:
+              raise SystemExit("This is not the reviewed diff")
+          print("Verified SHA-256", expected)
+          Path(os.environ["RUNNER_TEMP"], "offsets.diff").write_bytes(data)
+          PY
+          git apply --check "$RUNNER_TEMP/offsets.diff"
+          git apply --include=graphrag_sdk/tests/test_evidence.py "$RUNNER_TEMP/offsets.diff"
+          git diff --exit-code -- graphrag_sdk/src/graphrag_sdk/ingestion/evidence.py
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Install the SDK with its development dependencies
+        working-directory: graphrag_sdk
+        run: python -m pip install -e ".[dev]"
+
+      - name: Verify both failures on the original implementation
+        working-directory: graphrag_sdk
+        run: |
+          python - <<'PY'
+          import subprocess
+          import sys
+          import xml.etree.ElementTree as ET
+
+          result = subprocess.run([sys.executable, "-m", "pytest", "tests/test_evidence.py",
+                                   "-q", "--tb=short", "--junitxml=red.xml"])
+          cases = ET.parse("red.xml").findall(".//testcase")
+          assert len(cases) == 23 and result.returncode == 1
+          assert all(c.find("error") is None and c.find("skipped") is None for c in cases)
+          assert {c.attrib["name"] for c in cases if c.find("failure") is not None} == {
+              "test_casefolded_mentions_keep_the_original_offsets",
+              "test_a_match_cannot_cut_through_a_casefold_expansion",
+          }
+          PY
+
+      - name: Check the revised implementation and its source offsets
+        run: |
+          git apply --include=graphrag_sdk/src/graphrag_sdk/ingestion/evidence.py "$RUNNER_TEMP/offsets.diff"
+          git diff --check
+          git diff --stat
+          cd graphrag_sdk
+          python -m pytest tests/test_evidence.py tests/test_graph_extraction.py -q --tb=short
+
+      - name: Run all tests on the isolated database
+        working-directory: graphrag_sdk
+        env:
+          ENGINE: ${{ matrix.engine }}
+          FALKOR_PORT: ${{ job.services.graph.ports[6379] }}
+          RUN_INTEGRATION: '1'
+        run: |
+          python - <<'PY'
+          import os
+          import redis
+
+          db = redis.Redis(port=int(os.environ["FALKOR_PORT"]))
+          modules = db.module_list()
+          actual = next(int(m[b"ver"]) for m in modules if m[b"name"] == b"graph")
+          major, minor, patch = map(int, os.environ["ENGINE"].lstrip("v").split("."))
+          print("Database module", actual)
+          assert actual == major * 10000 + minor * 100 + patch
+          PY
+          python -m pytest tests/ -q --tb=short
