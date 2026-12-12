@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: 5a844b8a4ff1bb8d5a769762dc9eb00dd2ae7ee5
+          ref: 880f58e4660ec0d5e552f1d37d9f8f7ca9edbffa
           path: portfolio
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
@@ -48,15 +48,17 @@ jobs:
           fetch-depth: 2
           path: sqlfluff
           persist-credentials: false
-      - name: Check seven PostgreSQL cases on both revisions
+      - name: Replay seven SQL examples and compare 330 inputs to PostgreSQL on each revision
         run: |
           git -C sqlfluff switch --detach 6f8fce85eb6109b22cb1886e396abe9c182415bb
           python -m venv "$RUNNER_TEMP/sql"
           source "$RUNNER_TEMP/sql/bin/activate"
-          python -m pip install -q -e ./sqlfluff
+          python -m pip install -q -e ./sqlfluff pglast==8.9
           python portfolio/walkthroughs/database_settings.py before
+          python portfolio/walkthroughs/postgres_reference.py before
           git -C sqlfluff switch --detach ae54782f3d601739f96ca805d77b0bcf41f5fe54
           python portfolio/walkthroughs/database_settings.py after
+          python portfolio/walkthroughs/postgres_reference.py after
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: kfir-contributes/mido
@@ -84,6 +86,11 @@ jobs:
           python -m pip install -q 'pytest~=7.4.0' 'ruff~=0.1.6'
           python -m pytest -o addopts= --tb=short
           ruff check .
+      - name: Compare compiler diagnostics with Ajv across 64 schemas
+        working-directory: portfolio/walkthroughs/tagged-schema
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm test
       - name: Check the TypeScript graph search and reproduce the math.js cycle
         working-directory: portfolio/walkthroughs/natural-order
         run: |
