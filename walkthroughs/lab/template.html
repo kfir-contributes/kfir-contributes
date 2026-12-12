@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Kfir | Engineering walkthroughs</title>
+    <meta http-equiv="Content-Security-Policy" content="INLINE_POLICY" />
+    <meta
+      name="description"
+      content="Eight reproducible examples from open-source libraries. Change a case and compare the original output with a patch or reference result."
+    />
+    <link rel="icon" href="data:," />
+    <!-- INLINE_STYLE -->
+  </head>
+  <body>
+    <div class="shell">
+      <aside>
+        <a
+          class="brand"
+          href="https://github.com/kfir-contributes"
+          target="_blank"
+          rel="noopener"
+          ><svg class="logo" viewBox="0 0 44 44" fill="none" aria-hidden="true">
+            <path
+              d="M8 6V37M9 23L30 6M16 18L35 37"
+              stroke="currentColor"
+              stroke-width="4"
+              stroke-linecap="round"
+            />
+            <circle cx="31" cy="6" r="4.5" fill="#008565" />
+            <circle cx="35" cy="37" r="4.5" fill="#008565" /></svg
+          ><span>Kfir<small>Engineering walkthroughs</small></span></a
+        >
+        <nav id="index" aria-label="Case studies"></nav>
+        <select id="choose" class="mobile" aria-label="Case study"></select>
+        <div class="rail-end">
+          <a href="https://github.com/kfir-contributes" target="_blank" rel="noopener"
+            >Public profile</a
+          ><a
+            href="https://github.com/kfir-contributes/kfir-contributes/actions/runs/48999690001"
+            target="_blank"
+            rel="noopener"
+            >Eight-project test run</a
+          ><a
+            href="https://github.com/kfir-contributes/kfir-contributes/tree/showcase/walkthroughs/lab"
+            target="_blank"
+            rel="noopener"
+            >Viewer source</a
+          >
+          <p>Saved results from December 12, 2026. Links open on GitHub.</p>
+        </div>
+      </aside>
+      <main>
+        <header class="bar">
+          <div class="meta" id="meta"></div>
+          <div class="actions">
+            <button hidden type="button" id="copy">Copy link</button
+            ><button id="print" type="button">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                aria-hidden="true"
+              >
+                <path d="M6 9V3H18V9M6 17H3V9H21V17H18M6 14H18V21H6Z" /></svg
+              >Print brief
+            </button>
+          </div>
+        </header>
+        <section id="chapter" tabindex="-1" aria-labelledby="title">
+          <h1 id="title"></h1>
+          <p id="lead" class="lead"></p>
+          <figure class="bench" aria-label="Interactive example">
+            <div id="controls" class="controls"></div>
+            <div id="stage"></div>
+            <figcaption id="readout" class="bench-foot" aria-live="polite"></figcaption>
+          </figure>
+          <p class="try" id="try"></p>
+          <div id="explain" class="explain"></div>
+          <p class="limit" id="limit"></p>
+          <div class="links" id="links"></div>
+        </section>
+        <footer class="footer">
+          <span>Saved examples · See GitHub for live review status.</span>
+          <div class="pager">
+            <button id="prev">Previous</button><button id="next">Next</button>
+          </div>
+        </footer>
+      </main>
+    </div>
+    <div class="print" id="printable"></div>
+    <noscript
+      >Enable JavaScript to explore the saved examples, or visit
+      <a href="https://github.com/kfir-contributes">the public profile</a>.</noscript
+    >
+    <!-- INLINE_SCRIPT -->
+  </body>
+</html>

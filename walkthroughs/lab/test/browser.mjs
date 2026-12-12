@@ -1,0 +1,202 @@
+import assert from "node:assert/strict";
+import { chromium } from "playwright-core";
+import cases from "../src/cases.json" with { type: "json" };
+
+const launchOptions = process.env.CHROME_PATH
+  ? { executablePath: process.env.CHROME_PATH }
+  : { channel: "chrome" };
+const browser = await chromium.launch({
+  ...launchOptions,
+  headless: true,
+  args: ["--renderer-process-limit=1"],
+});
+try {
+  const page = await browser.newPage({ offline: true });
+  page.setDefaultTimeout(6000);
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (msg) => {
+    if (msg.type() === "error") errors.push(msg.text());
+  });
+  page.on("request", (req) => {
+    if (/^https?:/.test(req.url())) errors.push(req.url());
+  });
+  // Loading the actual artifact as a file also exercises its content policy.
+  const url = new URL("../dist/index.html", import.meta.url).href;
+  await page.goto(url);
+  await page.waitForSelector("#stage svg");
+  const chapter = async (route) => {
+    await page.evaluate((hash) => (location.hash = hash), route);
+    const id = route.split("?")[0];
+    await page.waitForFunction((id) => document.querySelector("#choose").value === id, id);
+  };
+  for (const width of [1360, 960, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const entry of cases) {
+      await chapter(entry.id);
+      assert.equal(await page.locator("#title").innerText(), entry.title);
+      assert.equal(await page.locator("#links a").count(), 5);
+      const overflow = await page.evaluate(() => {
+        const stage = document.getElementById("stage");
+        return Math.max(
+          document.documentElement.scrollWidth - innerWidth,
+          stage.scrollWidth - stage.clientWidth,
+        );
+      });
+      assert.ok(overflow <= 1, entry.name + " at " + width);
+    }
+  }
+  await page.setViewportSize({ width: 1200, height: 900 });
+
+  // A link should reproduce an edited control state, even in a new document.
+  async function roundTrip(expected) {
+    const hash = new URL(page.url()).hash;
+    assert.equal(hash, "#" + expected);
+    const before = await page.locator("#stage").innerHTML();
+    await page.reload();
+    assert.equal(await page.locator("#stage").innerHTML(), before);
+  }
+  await chapter("turf");
+  await page.getByRole("button", { name: "Concave" }).click();
+  await page.locator("#corner").selectOption("5");
+  await page.locator("#reverse").check();
+  assert.match(await page.locator(".plots").innerText(), /Endpoints meet/);
+  await roundTrip("turf?shape=1&corner=5&reverse=1");
+  await chapter("sql");
+  assert.deepEqual(await page.locator(".flow .part").allTextContents(), [
+    "ALTER DATABASE db",
+    "SET default_transaction_read_only = ON",
+    "ALTER DATABASE db SET default_transaction_read_only = ON",
+    "ALTER DATABASE db SET default_transaction_read_only = ON",
+  ]);
+  await page.locator("#command").selectOption("1");
+  assert.deepEqual(await page.locator(".flow .part").allTextContents(), [
+    "ALTER DATABASE db SET search_path TO team",
+    "ALTER DATABASE db SET search_path TO team, public",
+    "ALTER DATABASE db SET search_path TO team, public",
+  ]);
+  assert.deepEqual(await page.locator(".flow .flag").allTextContents(), [
+    "Parse error",
+    "1 statement",
+    "1 statement",
+  ]);
+  await page.locator("#command").selectOption("6");
+  assert.deepEqual(await page.locator(".flag").allTextContents(), [
+    "2 statements",
+    "2 statements",
+    "2 statements",
+  ]);
+  await roundTrip("sql?case=6");
+  await page.locator("#command").selectOption("7");
+  const parsed = await page
+    .locator(".sql-results .flowrow")
+    .nth(1)
+    .locator(".part")
+    .allTextContents();
+  assert.deepEqual(parsed, [
+    "ALTER DATABASE db SET search_path TO 'x; SET a TO b', public",
+    "SET search_path TO team",
+  ]);
+  await roundTrip("sql?case=7");
+  await chapter("leaflet");
+  assert.deepEqual(await page.locator(".plots small").allTextContents(), [
+    "10, 15, 25, 35",
+    "15, 10, 35, 25",
+  ]);
+  assert.equal(await page.locator(".plots .before").count(), 1);
+  await page.getByRole("button", { name: "WMS 1.1.1" }).click();
+  assert.deepEqual(await page.locator(".plots small").allTextContents(), [
+    "10, 15, 25, 35",
+    "10, 15, 25, 35",
+  ]);
+  assert.equal(await page.locator(".plots .before").count(), 0);
+  await roundTrip("leaflet?protocol=0");
+  await chapter("beets");
+  const colors = () => page.locator(".music-output b").allTextContents();
+  assert.deepEqual(await colors(), ["Blue", "Red", "Blue"]);
+  await page.getByRole("button", { name: "Reset" }).click();
+  await page.getByRole("button", { name: "Detach" }).click();
+  await page.getByRole("button", { name: "Reload" }).click();
+  assert.deepEqual(await colors(), ["No field", "Red", "No field"]);
+  await roundTrip("beets?steps=dl");
+  await page.getByRole("button", { name: "Remove A" }).click();
+  assert.deepEqual(await colors(), ["No field", "NotFoundError", "No field"]);
+  await page.getByRole("button", { name: "Undo" }).click();
+  assert.deepEqual(await colors(), ["No field", "Red", "No field"]);
+
+  await chapter("ajv");
+  await page.getByRole("button", { name: "Clear" }).click();
+  await page.locator('[data-bit="0"]').check();
+  await page.locator('[data-bit="3"]').check();
+  assert.deepEqual(await page.locator("#outcomes .flag").allTextContents(), [
+    "Rejected",
+    "Rejected",
+    "Rejected",
+    "Accepted",
+  ]);
+  await roundTrip("ajv?mask=9");
+  await chapter("math");
+  await page.getByRole("button", { name: "Numeric control" }).click();
+  await roundTrip("math?method=1");
+  await page.getByRole("button", { name: "Illustrative ties" }).click();
+  assert.equal(await page.locator("#readout b").innerText(), "Inconsistent ties");
+  await roundTrip("math?method=2");
+
+  // As an independent model, assign each value one of three integer ranks.
+  // Every consistent order on three values has such a representation.
+  const valid = new Set();
+  for (let a = 0; a < 3; a++)
+    for (let b = 0; b < 3; b++)
+      for (let c = 0; c < 3; c++) valid.add([a - b, b - c, c - a].map(Math.sign).join());
+  assert.equal(valid.size, 13);
+  let accepted = 0;
+  for (let code = 0; code < 27; code++) {
+    const signs = [1, 3, 9].map((place) => (Math.floor(code / place) % 3) - 1);
+    for (const [i, value] of signs.entries()) {
+      const control = page.locator("#sign-" + i);
+      if ((await control.inputValue()) !== String(value))
+        await control.selectOption(String(value));
+    }
+    assert.equal(new URL(page.url()).hash, "#math?code=" + code);
+    const verdict = await page.locator("#readout b").innerText();
+    const consistent = valid.has(signs.join());
+    if (verdict === "Consistent on these inputs") accepted++;
+    assert.equal(
+      verdict,
+      consistent
+        ? "Consistent on these inputs"
+        : signs.includes(0)
+          ? "Inconsistent ties"
+          : "Strict cycle",
+      "Edited signs " + signs,
+    );
+    const graph = page.locator("#arrows");
+    assert.equal(
+      await graph.locator("line[stroke-dasharray]").count(),
+      signs.filter((v) => v === 0).length,
+    );
+    if ([0, 13, 19, 26].includes(code)) await roundTrip("math?code=" + code);
+  }
+  assert.equal(accepted, 13);
+  await chapter("mido");
+  await page.getByRole("button", { name: "Original", exact: true }).click();
+  await page.locator("#event").selectOption("4");
+  assert.equal(await page.locator(".race .warn").count(), 2);
+  await roundTrip("mido?marker=0&event=4");
+  await chapter("poly");
+  await page.locator("#polygon").selectOption("3");
+  await page.locator("#precision").selectOption("1");
+  assert.deepEqual(await page.locator(".measure .num").allTextContents(), ["26,720", "26,720"]);
+  await roundTrip("poly?polygon=3&precision=1");
+
+  await chapter("beets?steps=impossible");
+  assert.deepEqual(await colors(), ["Blue", "Red", "Blue"]);
+  await chapter("ajv?mask=64");
+  assert.equal(await page.locator("#outcomes .warn").count(), 1);
+  await page.locator("#next").click();
+  await page.waitForFunction(() => location.hash === "#math");
+  assert.deepEqual(errors, []);
+  console.log("Eight chapters, 27 sign tables and 40 responsive views verified offline.");
+} finally {
+  await browser.close();
+}

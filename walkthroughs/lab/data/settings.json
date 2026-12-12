@@ -1,0 +1,244 @@
+[
+  {
+    "label": "Single name",
+    "hint": "Control with one item.",
+    "sql": "ALTER DATABASE db SET search_path TO team;",
+    "results": [
+      {
+        "errors": [],
+        "statements": [
+          "ALTER DATABASE db SET search_path TO team"
+        ],
+        "types": [
+          "alter_database_statement"
+        ]
+      },
+      {
+        "errors": [],
+        "statements": [
+          "ALTER DATABASE db SET search_path TO team"
+        ],
+        "types": [
+          "alter_database_statement"
+        ]
+      }
+    ],
+    "postgres": [
+      "ALTER DATABASE db SET search_path TO team"
+    ]
+  },
+  {
+    "label": "Two names",
+    "hint": "The original stops at the first comma.",
+    "sql": "ALTER DATABASE db SET search_path TO team, public;",
+    "results": [
+      {
+        "errors": [
+          "PRS"
+        ],
+        "statements": [
+          "ALTER DATABASE db SET search_path TO team"
+        ],
+        "types": [
+          "alter_database_statement"
+        ]
+      },
+      {
+        "errors": [],
+        "statements": [
+          "ALTER DATABASE db SET search_path TO team, public"
+        ],
+        "types": [
+          "alter_database_statement"
+        ]
+      }
+    ],
+    "postgres": [
+      "ALTER DATABASE db SET search_path TO team, public"
+    ]
+  },
+  {
+    "label": "Quoted list",
+    "hint": "The first value is a quoted identifier.",
+    "sql": "ALTER DATABASE db SET search_path = \"$user\", public, pg_catalog;",
+    "results": [
+      {
+        "errors": [
+          "PRS"
+        ],
+        "statements": [
+          "ALTER DATABASE db SET search_path = \"$user\""
+        ],
+        "types": [
+          "alter_database_statement"
+        ]
+      },
+      {
+        "errors": [],
+        "statements": [
+          "ALTER DATABASE db SET search_path = \"$user\", public, pg_catalog"
+        ],
+        "types": [
+          "alter_database_statement"
+        ]
+      }
+    ],
+    "postgres": [
+      "ALTER DATABASE db SET search_path = \"$user\", public, pg_catalog"
+    ]
+  },
+  {
+    "label": "Boolean ON",
+    "hint": "One command becomes a database command and a separate SET.",
+    "sql": "ALTER DATABASE db SET default_transaction_read_only = ON;",
+    "results": [
+      {
+        "errors": [],
+        "statements": [
+          "ALTER DATABASE db",
+          "SET default_transaction_read_only = ON"
+        ],
+        "types": [
+          "alter_database_statement",
+          "set_statement"
+        ]
+      },
+      {
+        "errors": [],
+        "statements": [
+          "ALTER DATABASE db SET default_transaction_read_only = ON"
+        ],
+        "types": [
+          "alter_database_statement"
+        ]
+      }
+    ],
+    "postgres": [
+      "ALTER DATABASE db SET default_transaction_read_only = ON"
+    ]
+  },
+  {
+    "label": "Quoted comma",
+    "hint": "The comma is part of a name.",
+    "sql": "ALTER DATABASE db SET search_path TO \"team,public\";",
+    "results": [
+      {
+        "errors": [],
+        "statements": [
+          "ALTER DATABASE db SET search_path TO \"team,public\""
+        ],
+        "types": [
+          "alter_database_statement"
+        ]
+      },
+      {
+        "errors": [],
+        "statements": [
+          "ALTER DATABASE db SET search_path TO \"team,public\""
+        ],
+        "types": [
+          "alter_database_statement"
+        ]
+      }
+    ],
+    "postgres": [
+      "ALTER DATABASE db SET search_path TO \"team,public\""
+    ]
+  },
+  {
+    "label": "Trailing comma",
+    "hint": "Both versions correctly reject an incomplete list.",
+    "sql": "ALTER DATABASE db SET search_path TO team,;",
+    "results": [
+      {
+        "errors": [
+          "PRS"
+        ],
+        "statements": [
+          "ALTER DATABASE db SET search_path TO team"
+        ],
+        "types": [
+          "alter_database_statement"
+        ]
+      },
+      {
+        "errors": [
+          "PRS"
+        ],
+        "statements": [
+          "ALTER DATABASE db SET search_path TO team"
+        ],
+        "types": [
+          "alter_database_statement"
+        ]
+      }
+    ],
+    "postgres": null
+  },
+  {
+    "label": "Two commands",
+    "hint": "The semicolon really does separate two commands.",
+    "sql": "ALTER DATABASE db SET search_path TO team; SET search_path TO public;",
+    "results": [
+      {
+        "errors": [],
+        "statements": [
+          "ALTER DATABASE db SET search_path TO team",
+          "SET search_path TO public"
+        ],
+        "types": [
+          "alter_database_statement",
+          "set_statement"
+        ]
+      },
+      {
+        "errors": [],
+        "statements": [
+          "ALTER DATABASE db SET search_path TO team",
+          "SET search_path TO public"
+        ],
+        "types": [
+          "alter_database_statement",
+          "set_statement"
+        ]
+      }
+    ],
+    "postgres": [
+      "ALTER DATABASE db SET search_path TO team",
+      "SET search_path TO public"
+    ]
+  },
+  {
+    "label": "Quoted semicolon",
+    "hint": "The first semicolon is inside a string. Only the next one separates two commands.",
+    "sql": "ALTER DATABASE db SET search_path TO 'x; SET a TO b', public; SET search_path TO team;",
+    "results": [
+      {
+        "errors": [
+          "PRS"
+        ],
+        "statements": [
+          "ALTER DATABASE db SET search_path TO 'x; SET a TO b'"
+        ],
+        "types": [
+          "alter_database_statement"
+        ]
+      },
+      {
+        "errors": [],
+        "statements": [
+          "ALTER DATABASE db SET search_path TO 'x; SET a TO b', public",
+          "SET search_path TO team"
+        ],
+        "types": [
+          "alter_database_statement",
+          "set_statement"
+        ]
+      }
+    ],
+    "postgres": [
+      "ALTER DATABASE db SET search_path TO 'x; SET a TO b', public",
+      "SET search_path TO team"
+    ]
+  }
+]

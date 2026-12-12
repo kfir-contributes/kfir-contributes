@@ -1,0 +1,14 @@
+[
+  {"shape":"rectangle","rings":[[[0,0],[32,0],[32,2],[0,2]]],"expected":1,"precision":0.1,"point":[16,1],"radius":1,"before":834,"after":2},
+  {"shape":"rectangle","rings":[[[0,0],[32,0],[32,2],[0,2]]],"expected":1,"precision":0.01,"point":[16,1],"radius":1,"before":7602,"after":2},
+  {"shape":"rectangle","rings":[[[0,0],[32,0],[32,2],[0,2]]],"expected":1,"precision":0.001,"point":[16,1],"radius":1,"before":116466,"after":2},
+  {"shape":"right triangle","rings":[[[0,0],[4,0],[0,3]]],"expected":1,"precision":0.1,"point":[0.984375,0.984375],"radius":0.984375,"before":36,"after":36},
+  {"shape":"right triangle","rings":[[[0,0],[4,0],[0,3]]],"expected":1,"precision":0.01,"point":[1.001953125,1.001953125],"radius":0.997265625,"before":64,"after":64},
+  {"shape":"right triangle","rings":[[[0,0],[4,0],[0,3]]],"expected":1,"precision":0.001,"point":[1.0001220703125,1.0001220703125],"radius":0.9998291015625,"before":92,"after":92},
+  {"shape":"square with a hole","rings":[[[0,0],[10,0],[10,10],[0,10]],[[4,4],[4,6],[6,6],[6,4]]],"expected":2.3431457505076194,"precision":0.1,"point":[7.65625,2.34375],"radius":2.3422912126804385,"before":215,"after":215},
+  {"shape":"square with a hole","rings":[[[0,0],[10,0],[10,10],[0,10]],[[4,4],[4,6],[6,6],[6,4]]],"expected":2.3431457505076194,"precision":0.01,"point":[2.34375,7.65625],"radius":2.3422912126804385,"before":1475,"after":1475},
+  {"shape":"square with a hole","rings":[[[0,0],[10,0],[10,10],[0,10]],[[4,4],[4,6],[6,6],[6,4]]],"expected":2.3431457505076194,"precision":0.001,"point":[7.6568603515625,7.6568603515625],"radius":2.3431396484375,"before":615,"after":615},
+  {"shape":"tilted rectangle","rings":[[[0,0],[12,16],[8,19],[-4,3]]],"expected":2.5,"precision":0.1,"point":[4,9.5],"radius":2.5,"before":528,"after":528},
+  {"shape":"tilted rectangle","rings":[[[0,0],[12,16],[8,19],[-4,3]]],"expected":2.5,"precision":0.01,"point":[4,9.5],"radius":2.5,"before":26720,"after":26720},
+  {"shape":"tilted rectangle","rings":[[[0,0],[12,16],[8,19],[-4,3]]],"expected":2.5,"precision":0.001,"point":[4,9.5],"radius":2.5,"before":45680,"after":45680}
+]

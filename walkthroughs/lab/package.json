@@ -1,0 +1,20 @@
+{
+  "name": "engineering-walkthroughs",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.12.0"
+  },
+  "scripts": {
+    "build": "tsc --noEmit && node build.mjs",
+    "test": "npm run build && node --test --test-concurrency=1 test/*.test.mjs",
+    "test:browser": "npm run build && node test/browser.mjs",
+    "check:format": "prettier --check src test build.mjs template.html"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright-core": "1.66.0",
+    "prettier": "3.5.3",
+    "typescript": "5.9.3"
+  }
+}
