@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: 880f58e4660ec0d5e552f1d37d9f8f7ca9edbffa
+          ref: 78ab37b1bbd397172f96472849ff75987b2dc4ad
           path: portfolio
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
@@ -139,3 +139,27 @@ jobs:
           pnpm --filter @turf/line-offset build
           pnpm --filter @turf/line-offset test
           node ../portfolio/walkthroughs/offset.mjs "$dist/before-1735.mjs" "$dist/index.js"
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          enable-cache: false
+      - name: Compare beets with a reference model over 1,010 album histories
+        working-directory: portfolio
+        env:
+          OPENBLAS_NUM_THREADS: '1'
+          UV_CONCURRENT_BUILDS: '2'
+          UV_CONCURRENT_INSTALLS: '2'
+        run: |
+          if uv run --no-project --python 3.12 --isolated --with "beets @ https://github.com/beetbox/beets/archive/53172a1e2ba1b4d9d038b5dc47cbbc7a947af0d7.zip" python -I -B walkthroughs/album_cache.py > "$RUNNER_TEMP/original.txt"; then
+            echo "Expected the old album cache to disagree with the model"
+            exit 1
+          else
+            test "$?" -eq 1
+          fi
+          grep -Fx "62/1010 orders passed" "$RUNNER_TEMP/original.txt"
+          grep -F "NotFoundError (604) delete" "$RUNNER_TEMP/original.txt"
+          grep -F "AssertionError (344) detach -> load" "$RUNNER_TEMP/original.txt"
+          uv run --no-project --python 3.12 --isolated --with "beets @ https://github.com/kfir-contributes/beets/archive/df2a5a2e3f2666ba38c9197323fa4e45c4bb52ed.zip" python -I -B walkthroughs/album_cache.py | tee "$RUNNER_TEMP/fixed.txt"
+          grep -Fx "1010/1010 orders passed" "$RUNNER_TEMP/fixed.txt"
+          for file in original fixed; do
+            grep -Fx "Transaction.query calls: cold=2, warm(200)=0, direct(200)=400, after edit=2" "$RUNNER_TEMP/$file.txt"
+          done
