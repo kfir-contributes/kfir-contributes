@@ -50,7 +50,9 @@ When a device closes, a reader waiting on an empty queue needs a wake-up signal.
 
 **Tested fork patch, shared upstream** · JavaScript · [Implementation and test](https://github.com/kfir-contributes/polylabel/commit/566e1e556031ababb35e922437e4c70c4660e57e) · [Measured comparison](https://github.com/kfir-contributes/polylabel/actions/runs/48889752564) · [Upstream discussion](https://github.com/mapbox/polylabel/issues/101#issuecomment-7637114787)
 
-Polylabel searches for the largest circle that fits in a polygon. On a 32 by 2 rectangle, the initial center already has clearance 1. A larger circle cannot fit across a shape only 2 units wide. Checking that bound reduced this search from **116,466 probes to 2** at precision 0.001. Both versions returned the same center and radius. For shapes where the initial candidates fall short of the bound, the search continues.
+Polylabel searches for the largest circle that fits in a polygon. A 32 × 2 rectangle cannot contain a circle with radius greater than 1. Its center already achieves that radius. Checking the bound cut this search from **116,466 probes to 2** at precision 0.001, with the same center and radius.
+
+[See the proof and run twelve comparisons](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/inradius.md) · [Independent geometry checks](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/inradius.mjs)
 
 <details>
 <summary>Additional regression tests and investigations</summary>

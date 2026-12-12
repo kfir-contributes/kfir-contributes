@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="808" height="432" viewBox="0 0 808 432" font-family="Arial, sans-serif" fill="#18283c" text-anchor="middle">
+  <title>Polylabel search probes at precision 0.001</title>
+  <desc>The circle reaches half the shorter bounding-box side only in the first case. The other three still need the ordinary search.</desc>
+  <rect width="808" height="432" rx="14" fill="#f8fafc"/>
+  <path d="M24 150H784M269 177V410M539 177V410" stroke="#d3dce6"/>
+  <g>
+    <text x="404" y="34" font-size="19" font-weight="bold">Rectangle</text>
+    <path d="M68,93H740V51H68Z" stroke="#8092a7" stroke-width="1.5" stroke-dasharray="5 4" fill="none"/>
+    <path d="M68,93L740,93L740,51L68,51Z" stroke="#365679" stroke-width="2" fill="#dfeaf5" fill-rule="evenodd"/>
+    <circle cx="404" cy="72" r="21" fill="#92e2c9" stroke="#087558" stroke-width="2"/>
+    <circle cx="404" cy="72" r="3" fill="#065d46"/>
+    <text x="404" y="122" font-size="18" fill="#087558" font-weight="bold">116,466 → 2 probes</text>
+  </g>
+  <g>
+    <text x="135" y="193" font-size="19" font-weight="bold">Right triangle</text>
+    <path d="M33,366.5H237V213.5H33Z" stroke="#8092a7" stroke-width="1.5" stroke-dasharray="5 4" fill="none"/>
+    <path d="M33,366.5L237,366.5L33,213.5Z" stroke="#365679" stroke-width="2" fill="#dfeaf5" fill-rule="evenodd"/>
+    <circle cx="84.006" cy="315.494" r="50.991" fill="#92e2c9" stroke="#087558" stroke-width="2"/>
+    <circle cx="84.006" cy="315.494" r="3" fill="#065d46"/>
+    <text x="135" y="399" font-size="18" fill="#405369" font-weight="bold">92 → 92 probes</text>
+  </g>
+  <g>
+    <text x="404" y="193" font-size="19" font-weight="bold">Square with a hole</text>
+    <path d="M324,370H484V210H324Z" stroke="#8092a7" stroke-width="1.5" stroke-dasharray="5 4" fill="none"/>
+    <path d="M324,370L484,370L484,210L324,210ZM388,306L388,274L420,274L420,306Z" stroke="#365679" stroke-width="2" fill="#dfeaf5" fill-rule="evenodd"/>
+    <circle cx="446.51" cy="247.49" r="37.49" fill="#92e2c9" stroke="#087558" stroke-width="2"/>
+    <circle cx="446.51" cy="247.49" r="3" fill="#065d46"/>
+    <text x="404" y="399" font-size="18" fill="#405369" font-weight="bold">615 → 615 probes</text>
+  </g>
+  <g>
+    <text x="673" y="193" font-size="19" font-weight="bold">Tilted rectangle</text>
+    <path d="M605.632,370H740.368V210H605.632Z" stroke="#8092a7" stroke-width="1.5" stroke-dasharray="5 4" fill="none"/>
+    <path d="M639.316,370L740.368,235.263L706.684,210L605.632,344.737Z" stroke="#365679" stroke-width="2" fill="#dfeaf5" fill-rule="evenodd"/>
+    <circle cx="673" cy="290" r="21.053" fill="#92e2c9" stroke="#087558" stroke-width="2"/>
+    <circle cx="673" cy="290" r="3" fill="#065d46"/>
+    <text x="673" y="399" font-size="18" fill="#405369" font-weight="bold">45,680 → 45,680 probes</text>
+  </g>
+</svg>
