@@ -1,0 +1,44 @@
+# Turf · Why a closed outline can develop a gap
+
+![Two runs of the same offset. The original result has a gap at the lower left, while the revised result joins both edges.](offset.svg)
+
+Start with a four-by-three rectangle. Its first and last coordinates are both `[0, 0]`. Offset every edge outward by one degree in Turf’s planar coordinate system.
+
+The bottom edge moves to `y = −1` and the left edge moves to `x = −1`. Their intersection is `[−1, −1]`. The [original implementation](https://github.com/Turfjs/turf/blob/a7d3727b49d8cdb9d0ad87fb66dcab6f66abfa12/packages/turf-line-offset/index.ts#L74-L120) joined consecutive segments but skipped the join between the last and first. It returned `[0, −1]` and `[−1, 0]` at the two ends. The plotted gap is √2 in coordinate units. It measures distance on this grid, independent of any geographic projection.
+
+## What changes in the loop
+
+The [TypeScript patch](https://github.com/kfir-contributes/turf/commit/016eed564eba8c9f10b576472689b97906f09da2) starts a closed line with its final offset edge already available as the incoming segment. The first corner now follows the same intersection rule as every other corner. A copy of that first result closes the output. Open lines keep their two free ends.
+
+The loop also keeps each offset segment intact. If a join trims a short segment exactly to its other endpoint, that segment loses its direction before the next intersection. Computing each join independently fixes this second failure. The loop runs in linear time and keeps only the previous and current segments in addition to the output.
+
+## How to catch a convincing but incomplete fix
+
+A test that checks only whether the first and last coordinates are equal would accept a shortcut that simply connects two incorrect endpoints. The [regression test](https://github.com/kfir-contributes/turf/blob/016eed564eba8c9f10b576472689b97906f09da2/packages/turf-line-offset/test.ts#L51-L90) checks all the corner positions of a concave shape, including an edge exactly as short as the offset.
+
+1. Move the starting point through all six corners. Only the starting position in the result should change.
+2. Reverse the path and the sign of the offset together. The same outline should come back in reverse order.
+3. Keep an open line as a control. Closing it would be a different bug.
+
+The [verification run](https://github.com/kfir-contributes/turf/actions/runs/48988837528) also samples ellipses with 3 to 27 vertices, checks both directions and compares open components of multi-line inputs with the previous implementation. This change addresses [Turf #1735](https://github.com/Turfjs/turf/issues/1735). It leaves projection, self-intersections and zero-length edges to separate work.
+
+## Reproduce the diagram from both builds
+
+Use Git, Node.js 24 and pnpm 12.25.1. Run these commands from an empty directory in a POSIX shell. The original module stays alongside the patched build so that both can import the same unchanged intersection helper.
+
+```sh
+git clone --depth 1 https://github.com/kfir-contributes/kfir-contributes.git portfolio
+git clone --depth 2 --branch fix/join-closed-line-offsets https://github.com/kfir-contributes/turf.git turf
+cd turf
+git switch --detach a7d3727b49d8cdb9d0ad87fb66dcab6f66abfa12
+pnpm --filter '@turf/line-offset...' install --frozen-lockfile
+pnpm --filter @turf/line-offset build
+dist=packages/turf-line-offset/dist
+cp "$dist/index.js" "$dist/before-1735.mjs"
+git switch --detach 016eed564eba8c9f10b576472689b97906f09da2
+pnpm --filter @turf/line-offset build
+pnpm --filter @turf/line-offset test
+node ../portfolio/walkthroughs/offset.mjs "$dist/before-1735.mjs" "$dist/index.js"
+```
+
+The [script](offset.mjs) checks both builds, runs the twelve orientation cases and compares the regenerated SVG with the committed diagram. Pass `--write` to regenerate the illustration.

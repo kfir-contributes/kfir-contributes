@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="808" height="352" viewBox="0 0 808 352" font-family="Arial, sans-serif" fill="#18283c" text-anchor="middle">
+  <title>Offset of a closed rectangle by one degree</title>
+  <desc>The original output leaves a gap at the lower left. The revised output joins the two edges there.</desc>
+  <defs>
+    <pattern id="grid" x="58" y="49" width="36" height="36" patternUnits="userSpaceOnUse">
+      <path d="M0 36V0H36" stroke="#d9e0e8" stroke-width="1.5" fill="none"/>
+    </pattern>
+  </defs>
+  <rect width="808" height="352" rx="14" fill="#f8fafc"/>
+  <path d="M404 28V323" stroke="#d3dce6"/>
+  <g transform="translate(0 0)">
+    <text x="202" y="38" font-size="21" font-weight="bold">Original offset</text>
+    <rect x="58" y="49" width="288" height="252" fill="url(#grid)"/>
+    <polyline points="130,229 274,229 274,121 130,121 130,229" stroke="#697886" stroke-width="2" stroke-dasharray="6 5" fill="#e9eef3"/>
+    <text x="202" y="180" fill="#465566" font-size="15">Input</text>
+    <polyline points="130,265 310,265 310,85 94,85 94,229" stroke="#b3441c" stroke-width="4" fill="none"/>
+    <circle cx="130" cy="265" r="6" fill="#b3441c" stroke="#fff" stroke-width="2"/>
+    <circle cx="94" cy="229" r="6" fill="#b3441c" stroke="#fff" stroke-width="2"/>
+    <text x="202" y="325" font-size="18" fill="#b3441c" font-weight="bold">Endpoints 1.414° apart</text>
+  </g>
+  <g transform="translate(404 0)">
+    <text x="202" y="38" font-size="21" font-weight="bold">Patched offset</text>
+    <rect x="58" y="49" width="288" height="252" fill="url(#grid)"/>
+    <polyline points="130,229 274,229 274,121 130,121 130,229" stroke="#697886" stroke-width="2" stroke-dasharray="6 5" fill="#e9eef3"/>
+    <text x="202" y="180" fill="#465566" font-size="15">Input</text>
+    <polyline points="94,265 310,265 310,85 94,85 94,265" stroke="#006b61" stroke-width="4" fill="none"/>
+    <circle cx="94" cy="265" r="6" fill="#006b61" stroke="#fff" stroke-width="2"/>
+    <text x="202" y="325" font-size="18" fill="#006b61" font-weight="bold">Endpoints meet</text>
+  </g>
+</svg>

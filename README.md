@@ -1,55 +1,70 @@
 # Kfir · Open-source engineering
 
-[JavaScript mapping](#leaflet--getting-the-right-map-tile) · [Python parsing](#sqlfluff--one-statement-or-two) · [TypeScript ordering](#mathjs--a-sorting-cycle-in-three-strings) · [Geometry](#mapbox-polylabel--knowing-when-a-geometric-search-is-finished) · [Concurrency](#mido--closing-a-midi-input-without-leaving-readers-blocked)
+I work on Python, TypeScript and JavaScript libraries. These examples follow a bug from the first failing input to a regression test you can run.
 
-[Replay the Leaflet, SQLFluff and Mido examples on pinned revisions](https://github.com/kfir-contributes/kfir-contributes/actions/runs/48983021688)
+[Leaflet pull request](https://github.com/Leaflet/Leaflet/pull/10691) · [Turf geometry](#turf--the-missing-corner) · [SQLFluff parser](#sqlfluff--one-statement-or-two) · [math.js ordering](#mathjs--a-sorting-cycle-in-three-strings) · [Mido concurrency](#mido--closing-a-midi-input)
 
 ## Leaflet · Getting the right map tile
 
-A map server can return a perfectly valid image of the wrong place. In Web Map Service (WMS) 1.3, some coordinate systems expect northing before easting in the requested bounding box. Leaflet recognized that ordering for one built-in coordinate system. The patch lets a custom coordinate system declare its own axis order.
+**Upstream PR under review** · JavaScript · [Patch and browser test](https://github.com/Leaflet/Leaflet/pull/10691/files) · [Reviewer feedback](https://github.com/Leaflet/Leaflet/pull/10691#discussion_r4885918332) · [Revision](https://github.com/Leaflet/Leaflet/pull/10691#discussion_r4894452081)
 
-The regression test requests the same asymmetric tile bounds under WMS 1.1 and 1.3. Swapping the axes changes the expected URL, so the test can catch a geographic error even when the server would return a successful response. During upstream review, the maintainer suggested naming the property for the coordinate system itself. The revision uses that name, `yx`, and passed the Chromium suite, build, lint, and type checks.
+A map server can return a valid image of the wrong place. Some coordinate systems list northing before easting. Leaflet recognized that order for one built-in system. The patch lets a custom coordinate system declare its axis order through `yx`, a name suggested during review.
 
-**Upstream PR under review** · [Patch and regression test](https://github.com/Leaflet/Leaflet/pull/10691/files) · [Maintainer discussion](https://github.com/Leaflet/Leaflet/pull/10691#discussion_r4885918332) · [Test run](https://github.com/kfir-contributes/Leaflet/actions/runs/48884369082)
+The test uses asymmetric bounds so swapping the axes changes the request. The same tile must produce `10,15,25,35` under WMS 1.1 and `15,10,35,25` under WMS 1.3 for this coordinate system. [Run the example](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/leaflet-wms.md) · [Chromium, build, lint and type checks](https://github.com/kfir-contributes/Leaflet/actions/runs/48884369082)
 
-[Five-minute walkthrough with a runnable before-and-after demo](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/leaflet-wms.md)
+## Turf · The missing corner
+
+**Tested fork patch** · TypeScript · [Issue #1735](https://github.com/Turfjs/turf/issues/1735) · [Implementation and regression tests](https://github.com/kfir-contributes/turf/commit/016eed564eba8c9f10b576472689b97906f09da2) · [Full workspace run](https://github.com/kfir-contributes/turf/actions/runs/48988837528)
+
+Offset a closed outline and the last edge can miss the first. The two plots below use the actual coordinates returned by the original and revised builds for the same rectangle.
+
+[![A one-degree offset leaves a gap on the original rectangle and a joined corner on the revised rectangle.](https://raw.githubusercontent.com/kfir-contributes/kfir-contributes/showcase/walkthroughs/offset.svg)](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/closed-line-offsets.md)
+
+The fix calculates each corner from two intact segments. A test checks the exact inset of a concave shape from **six starting corners in both directions**. All twelve cases failed before the change. [Rebuild the diagram](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/closed-line-offsets.md) · [Plotting code](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/offset.mjs)
 
 ## SQLFluff · One statement or two?
 
+**Tested fork patch** · Python · [Issue and reporter’s reply](https://github.com/sqlfluff/sqlfluff/issues/9479#issuecomment-7638839081) · [Grammar and fixtures](https://github.com/kfir-contributes/sqlfluff/commit/ae54782f3d601739f96ca805d77b0bcf41f5fe54)
+
 SQLFluff rejected a valid PostgreSQL list of schemas at the first comma. A second input revealed a quieter failure. The parser read `ALTER DATABASE db SET default_transaction_read_only = ON;` as **two statements with zero errors**.
 
-The Python patch reuses the existing list grammar and keeps the setting attached to its database. The regression fixtures check the shape of the parse tree. The runnable demo also checks that a trailing comma still fails and a real second statement stays separate.
-
-**Tested fork patch** · [Issue and reporter’s reply](https://github.com/sqlfluff/sqlfluff/issues/9479#issuecomment-7638839081) · [Code and fixtures](https://github.com/kfir-contributes/sqlfluff/commit/ae54782f3d601739f96ca805d77b0bcf41f5fe54) · [Python suite](https://github.com/kfir-contributes/sqlfluff/actions/runs/48981137456) · [Rust-enabled suite](https://github.com/kfir-contributes/sqlfluff/actions/runs/48982644468) · [Replay seven cases](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/database-settings.md)
+The patch reuses the existing list grammar and keeps the setting attached to its database. The tests inspect the parse tree and check that a trailing comma still fails and a real second statement stays separate. [Replay seven cases](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/database-settings.md) · [Python suite](https://github.com/kfir-contributes/sqlfluff/actions/runs/48981137456) · [Rust-enabled suite](https://github.com/kfir-contributes/sqlfluff/actions/runs/48982644468)
 
 ## math.js · A sorting cycle in three strings
 
-Can every comparison reverse correctly and still produce an impossible ordering? In math.js 15.3.0, natural sorting ranks `"0.5" < "1e-7" < "1e-6" < "0.5"`. Each pair gives opposite signs when reversed. The cycle comes from mixing numeric and text comparisons at the point where JavaScript switches to scientific notation.
+**Finding shared upstream** · TypeScript · [Maintainer’s question](https://github.com/josdejong/mathjs/issues/3855#issuecomment-7320209393) · [Counterexample](https://github.com/josdejong/mathjs/issues/3855#issuecomment-7653089561) · [Graph search](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/natural-order/cycle.ts) · [Tests](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/natural-order/cycle.test.ts)
 
-A TypeScript checker builds a directed graph from the comparisons and looks for triangles. Its tests compare the search with direct enumeration across 4,096 small comparison tables.
+Can every comparison reverse correctly and still produce an impossible ordering? In math.js 15.3.0, natural sorting ranks `"0.5" < "1e-7" < "1e-6" < "0.5"`. Each pair gives opposite signs when reversed. Mixing numeric and text comparisons creates the cycle.
 
-**Reproducible finding** · [Maintainer’s question](https://github.com/josdejong/mathjs/issues/3855#issuecomment-7320209393) · [Run the example](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/natural-order/README.md) · [TypeScript search](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/natural-order/cycle.ts) · [Tests](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/natural-order/cycle.test.ts)
+The checker finds a triangle in a directed graph of comparison results. Its tests cross-check the search against direct enumeration on all **4,096 tables** in a four-item test model. [Run the example and trace the conversions](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/natural-order/README.md)
 
-## Mapbox Polylabel · Knowing when a geometric search is finished
+## Mido · Closing a MIDI input
 
-Polylabel searches for the center of the largest circle that fits inside a polygon. On a 32 by 2 rectangle, the initial center already has clearance 1. A larger circle cannot fit across a shape only 2 units wide. Checking that bound before subdividing reduced the search from **116,466 probes to 2** at precision 0.001. Both versions returned the same point, (16, 1), and the same radius. For shapes whose initial candidates fall short of the bound, the subdivision search still runs.
+**Tested fork patch** · Python · [Issue #332](https://github.com/mido/mido/issues/332) · [Code and tests](https://github.com/kfir-contributes/mido/commit/c1cd9e1af5c45e22f6a38540466d5d03c2450609) · [Reproduce the race](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/rtmidi-close.md)
 
-**Tested fork patch, shared upstream** · [Implementation and regression test](https://github.com/kfir-contributes/polylabel/commit/566e1e556031ababb35e922437e4c70c4660e57e) · [Reproducible comparison](https://github.com/kfir-contributes/polylabel/actions/runs/48889752564) · [Upstream discussion](https://github.com/mapbox/polylabel/issues/101#issuecomment-7637114787)
+When a device closes, a reader waiting on an empty queue needs a wake-up signal. The patch puts a private marker behind any pending notes and passes it between readers. A simulated device exercised **600 shutdowns** with two readers. All 2,985 notes arrived exactly once, and both readers exited on every run.
 
-## Mido · Closing a MIDI input without leaving readers blocked
+[Combined verification run for Leaflet, SQLFluff, Mido and math.js](https://github.com/kfir-contributes/kfir-contributes/actions/runs/48984357583)
 
-When a device closes, a reader waiting on an empty queue needs a wake-up signal. The Python patch puts a private marker behind any pending notes and passes it between readers. A simulated device exercised **600 shutdowns** with two readers. All 2,985 notes arrived exactly once, and both readers exited on every run.
+## Mapbox Polylabel · Knowing when to stop searching
 
-**Tested fork patch** · [Issue #332](https://github.com/mido/mido/issues/332) · [Code and tests](https://github.com/kfir-contributes/mido/commit/c1cd9e1af5c45e22f6a38540466d5d03c2450609) · [Reproduce the race](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/rtmidi-close.md)
+**Tested fork patch, shared upstream** · JavaScript · [Implementation and test](https://github.com/kfir-contributes/polylabel/commit/566e1e556031ababb35e922437e4c70c4660e57e) · [Measured comparison](https://github.com/kfir-contributes/polylabel/actions/runs/48889752564) · [Upstream discussion](https://github.com/mapbox/polylabel/issues/101#issuecomment-7637114787)
 
-## More Python investigations
+Polylabel searches for the largest circle that fits in a polygon. On a 32 by 2 rectangle, the initial center already has clearance 1. A larger circle cannot fit across a shape only 2 units wide. Checking that bound reduced this search from **116,466 probes to 2** at precision 0.001. Both versions returned the same center and radius. For shapes where the initial candidates fall short of the bound, the search continues.
+
+<details>
+<summary>Additional regression tests and investigations</summary>
+
+### Python
 
 | Project | What the evidence shows |
 | --- | --- |
 | **python-jsonschema** | Would the tests catch a regression in just one schema draft? Disabling minimum validation for Draft 4 left the original message test passing. The expanded test failed on Draft 4 and identified the affected rule. [Regression tests on the fork](https://github.com/kfir-contributes/jsonschema/commit/f270189a53479edb9bb56dcda0130d1f1b088efd) |
 | **Jupyter nbconvert** | A notebook link to `#A1` missed a heading rendered as `a1`. Running the same input through the notebook exporter and through standalone Pandoc produced the same mismatch, narrowing the search beyond the notebook template. [Upstream diagnosis](https://github.com/jupyter/nbconvert/issues/1627#issuecomment-7636220544) · [Runnable comparison](https://github.com/kfir-contributes/nbconvert/commit/9df5636) · [Ubuntu run](https://github.com/kfir-contributes/nbconvert/actions/runs/48652324079) |
 
-## TypeScript and browser behavior
+### TypeScript and browser behavior
 
 - **Ajv · Discriminated unions.** Three compiler examples exposed a compatibility constraint. Requiring a complete schema in every branch catches a missing field, but also rejects a valid schema that checks a shared field on the parent. [Type-check results and upstream design question](https://github.com/ajv-validator/ajv/issues/2567#issuecomment-7600119066)
 - **Leaflet · Mobile pinch zoom.** A Chrome DevTools Protocol test checks where both fingers land, then sends the same gesture over a marker and over the map background. Across Leaflet 1.7.1 and 1.9.4, all four cases zoomed from level 13 to 16 in Chrome mobile emulation. Physical Android behavior remains open. [Test code](https://github.com/kfir-contributes/Leaflet/blob/9238c47/marker_pinch.py) · [Browser run](https://github.com/kfir-contributes/Leaflet/actions/runs/48887948673) · [Upstream report](https://github.com/Leaflet/Leaflet/issues/9258#issuecomment-7636800635)
+
+</details>
