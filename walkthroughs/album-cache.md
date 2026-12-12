@@ -43,6 +43,8 @@ The program tries every distinct order of one through six operations drawn from 
 
 These are overlapping test sequences, so the proportions say nothing about how frequently real music imports fail. This checks specific orderings of completed operations. A thread can also interrupt an operation partway through.
 
+The [follow-up experiment](album-paths.md) pauses a real filename calculation between two field reads. Even after passing all 1,010 sequences above, the first patch could mix two album revisions in one path. A second patch passes all 48 controlled schedules with two SQLite connections.
+
 ## Why keep the cache?
 
 The program counts calls to `Transaction.query` while letting each query run. Both revisions made two calls for the first field read, **zero more for 200 unchanged reads**, and two for the first read after a metadata edit. Fetching the album directly 200 times made 400 calls. This measures database work on a tiny example. Wall-clock performance depends on the library and workload.
