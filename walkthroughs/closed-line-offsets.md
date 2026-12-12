@@ -22,22 +22,38 @@ A test that checks only whether the first and last coordinates are equal would a
 
 The [verification run](https://github.com/kfir-contributes/turf/actions/runs/48988837528) also samples ellipses with 3 to 27 vertices, checks both directions and compares open components of multi-line inputs with the previous implementation. This change addresses [Turf #1735](https://github.com/Turfjs/turf/issues/1735). It leaves projection, self-intersections and zero-length edges to separate work.
 
+## A check that works without calculating an intersection
+
+Choose four distinct points from a 3 × 3 grid, keeping their order. Try both signs of a one-degree offset. Run each path open and then, where possible, closed. Discard turns where three consecutive points lie on one line. Two parallel lines cannot specify a unique join. Starting corners and traversal directions count separately.
+
+For a source edge `(dx, dy)`, its unit normal on the right is `(dy, −dx) / length`. At **both ends**, project the displacement from the original point onto that normal. It should equal the requested signed distance. At each interior corner, the two incident edges impose two independent conditions on the same point. At an open end the displacement along the edge must be zero. At a closed seam the two copies of the joined corner must agree.
+
+| Paths with both offset signs | Original | Copy first point to last | Revised |
+| --- | ---: | ---: | ---: |
+| Open | 4,656 / 4,896 | — | 4,896 / 4,896 |
+| Closed | 0 / 3,744 | 0 / 3,744 | 3,744 / 3,744 |
+
+The [grid check](check-offsets.mjs) accepts a maximum error of `1e-10` degrees. It checks local joins, including those on paths that cross themselves. It makes no claim that the offset produces a simple polygon.
+
+**What can go wrong on an open path.** Offset `[[-4,0],[0,0],[0,1],[4,1]]` by −1 degree. The vertical edge moves to `x = −1`. The first join lands on the other end of that one-unit edge. The old loop then tried to calculate the second join from a segment of length zero and returned `[0,2]`. Keeping the original direction gives `[−1,2]`. The [open-line test](https://github.com/kfir-contributes/turf/commit/556209452942bd59769c543961aca1597477510f) protects both joins and both endpoints.
+
 ## Reproduce the diagram from both builds
 
 Use Git, Node.js 24 and pnpm 12.25.1. Run these commands from an empty directory in a POSIX shell. The original module stays alongside the patched build so that both can import the same unchanged intersection helper.
 
 ```sh
 git clone --depth 1 https://github.com/kfir-contributes/kfir-contributes.git portfolio
-git clone --depth 2 --branch fix/join-closed-line-offsets https://github.com/kfir-contributes/turf.git turf
+git clone --depth 3 --branch fix/join-closed-line-offsets https://github.com/kfir-contributes/turf.git turf
 cd turf
 git switch --detach a7d3727b49d8cdb9d0ad87fb66dcab6f66abfa12
 pnpm --filter '@turf/line-offset...' install --frozen-lockfile
 pnpm --filter @turf/line-offset build
 dist=packages/turf-line-offset/dist
 cp "$dist/index.js" "$dist/before-1735.mjs"
-git switch --detach 016eed564eba8c9f10b576472689b97906f09da2
+git switch --detach 556209452942bd59769c543961aca1597477510f
 pnpm --filter @turf/line-offset build
 pnpm --filter @turf/line-offset test
+node ../portfolio/walkthroughs/check-offsets.mjs "$dist/before-1735.mjs" "$dist/index.js"
 node ../portfolio/walkthroughs/offset.mjs "$dist/before-1735.mjs" "$dist/index.js"
 ```
 
