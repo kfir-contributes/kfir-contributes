@@ -39,6 +39,24 @@ The [grid check](check-offsets.mjs) accepts a maximum error of `1e-10` degrees. 
 
 **What can go wrong on an open path.** Offset `[[-4,0],[0,0],[0,1],[4,1]]` by −1 degree. The vertical edge moves to `x = −1`. The first join lands on the other end of that one-unit edge. The old loop then tried to calculate the second join from a segment of length zero and returned `[0,2]`. Keeping the original direction gives `[−1,2]`. The [open-line test](https://github.com/kfir-contributes/turf/commit/556209452942bd59769c543961aca1597477510f) protects both joins and both endpoints.
 
+## Does the starting point matter?
+
+Choose a different vertex as the start of the same outline. The shifted shape should stay fixed. Only the order of its coordinates should change. A [second check](check-offsets.mjs) tries every starting position on 4,096 generated outlines with three to thirteen vertices. The generator uses seed 1735 and alternates the sign of the distance. No samples are discarded.
+
+For a reference corner, take the unit vectors **u** and **v** pointing to the right of the two incident edges. A displacement along their sum has the same projection on each. The displacement that gives both projections the requested distance *d* is
+
+```text
+d × (u + v) / (1 + dot(u, v))
+```
+
+Dotting this expression with either unit vector cancels the denominator. This gives an independent expected position without intersecting two shifted lines. At a free endpoint, use the same normal twice.
+
+- Both builds matched the open controls. Only the patch matched all 4,096 closed outlines. The original matched none of them.
+- Moving the start to any of the other **28,594 positions** preserved every coordinate after reordering.
+- Reversing a ring and negating the distance gave the same points in reverse. Rotating, translating and scaling the input and scaling the distance also preserved the result after applying the same transformation.
+
+The allowed Euclidean error is `1e-9` degrees in the coordinate plane. The largest observed error on these checks was below `2e-11` degrees. The test covers local planar joins. A zero-length edge has no unit normal, and an exact reversal makes the denominator zero. Neither case occurs in this sample.
+
 ## Reproduce the diagram from both builds
 
 Use Git, Node.js 24 and pnpm 12.25.1. Run these commands from an empty directory in a POSIX shell. The original module stays alongside the patched build so that both can import the same unchanged intersection helper.

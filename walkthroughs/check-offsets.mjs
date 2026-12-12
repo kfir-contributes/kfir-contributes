@@ -90,3 +90,99 @@ for (const closed of [false, true]) {
   if (closed) assert.equal(row.copied, 0);
   console.log(closed ? "Closed" : "Open", row);
 }
+
+// Use a second construction for oblique edges. For unit right normals u, v,
+// a displacement parallel to u + v projects to the same length on both.
+// Scaling that vector by distance / (1 + dot(u, v)) gives both projections exactly
+// in real arithmetic. A reversal has no unique join and is outside this test.
+function shifted(point, u, v, distance) {
+  const scale = distance / (1 + (u[0] * v[0] + u[1] * v[1]));
+  return point.map((x, i) => x + scale * (u[i] + v[i]));
+}
+
+function rightNormal([x, y], [a, b]) {
+  const length = Math.hypot(a - x, b - y);
+  return [(b - y) / length, (x - a) / length];
+}
+
+function deviation(actual, expected) {
+  assert.equal(actual.length, expected.length);
+  let worst = 0;
+  for (let i = 0; i < actual.length; i++) {
+    const [x, y] = actual[i];
+    worst = Math.max(worst, Math.hypot(x - expected[i][0], y - expected[i][1]));
+  }
+  return worst;
+}
+
+function offset(fn, coordinates, distance) {
+  const line = { type: "LineString", coordinates };
+  return fn(line, distance, { units: "degrees" }).geometry.coordinates;
+}
+
+const close = (points) => [...points, [...points[0]]];
+const rotate = (points, i) => points.slice(i).concat(points.slice(0, i));
+const bound = 1e-9;
+let seed = 1735;
+function random() {
+  seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+  return seed / 2 ** 32;
+}
+
+const peaks = {};
+let newStarts = 0;
+const samples = 4096;
+for (let trial = 0; trial < samples; trial++) {
+  const initialSeed = seed;
+  const n = 3 + Math.floor(11 * random());
+  const phase = 2 * Math.PI * random();
+  const points = Array.from({ length: n }, (_, i) => {
+    const angle = phase + (2 * Math.PI * (i + 0.5 * random())) / n;
+    const radius = 2 + 12 * random();
+    return Object.freeze([radius * Math.cos(angle), radius * Math.sin(angle)]);
+  });
+  const normals = points.map((p, i) => rightNormal(p, points[(i + 1) % n]));
+  const distance = (trial % 2 === 0 ? 1 : -1) * (0.01 + 0.65 * random());
+  const expected = points.map((p, i) =>
+    shifted(p, normals[(i + n - 1) % n], normals[i], distance),
+  );
+  const ring = close(points);
+  const result = offset(after, ring, distance);
+  function check(label, actual, target) {
+    const error = deviation(actual, target);
+    assert.ok(error <= bound, JSON.stringify({ trial, initialSeed, label, error }));
+    peaks[label] = Math.max(peaks[label] ?? 0, error);
+  }
+
+  assert.ok(deviation(offset(before, ring, distance), close(expected)) > bound);
+  check("closed", result, close(expected));
+  assert.deepEqual(result[0], result.at(-1));
+  assert.notEqual(result[0], result.at(-1));
+
+  // Open endpoints only move normal to their one adjacent segment.
+  const open = expected.slice();
+  open[0] = shifted(points[0], normals[0], normals[0], distance);
+  open[n - 1] = shifted(points[n - 1], normals[n - 2], normals[n - 2], distance);
+  check("originalOpen", offset(before, points, distance), open);
+  check("open", offset(after, points, distance), open);
+
+  check("reversed", offset(after, ring.toReversed(), -distance), result.toReversed());
+  const angle = 2 * Math.PI * random();
+  const c = Math.cos(angle),
+    s = Math.sin(angle),
+    scale = 0.5 + random();
+  const transform = ([x, y]) => [scale * (x * c - y * s) + 11, scale * (x * s + y * c) - 21];
+  check(
+    "transformed",
+    offset(after, ring.map(transform), scale * distance),
+    result.map(transform),
+  );
+
+  for (let start = 1; start < n; start++) {
+    const moved = offset(after, close(rotate(points, start)), distance);
+    check("seam", moved, close(rotate(result.slice(0, -1), start)));
+    newStarts++;
+  }
+}
+assert.equal(newStarts, 28594);
+console.log("Oblique outlines", samples, "other starting positions", newStarts, peaks);
