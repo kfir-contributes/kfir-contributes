@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: 843b1dc6f27ce3fa16b82d69a73dc04967a2e80f
+          ref: 4bd31a202c1ea3de355eea120d7016f2e7786665
           path: portfolio
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
@@ -23,6 +23,15 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.12'
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: kfir-contributes/lark
+          ref: f8fea094cc14c818213cdc54e532c654adc27b85
+          path: lark-review
+          fetch-depth: 6
+          persist-credentials: false
+      - name: Replay empty expansions and legitimate rule choices on both Lark revisions
+        run: python -I -B portfolio/walkthroughs/replay-parses.py lark-review
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: Leaflet/Leaflet
@@ -213,12 +222,13 @@ jobs:
           npm run check:format
           npm test
           node ../rank-plot.mjs
+          node ../parse-plot.mjs
           node test/replay.mjs libraries
           dist=../../../turf/packages/turf-line-offset/dist
           node test/replay.mjs turf "$dist/before-1735.mjs" "$dist/index.js"
           node test/replay.mjs polylabel ../../../polylabel/before.mjs ../../../polylabel/polylabel.js
-          echo "c2f610dfeac338562b65696bced79a00cd4a0352ff5e053b778e91e5588f4af6  dist/index.html" | sha256sum --check
-      - name: Exercise all ten chapters offline in Chrome
+          echo "4d84a3229352575c66be694df9b4fe89c96a5dc7ca05421e629d9c7559a4b337  dist/index.html" | sha256sum --check
+      - name: Exercise all eleven chapters offline in Chrome
         working-directory: portfolio/walkthroughs/lab
         run: |
           CHROME_PATH=$(command -v google-chrome)
@@ -266,7 +276,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: 843b1dc6f27ce3fa16b82d69a73dc04967a2e80f
+          ref: 4bd31a202c1ea3de355eea120d7016f2e7786665
           path: portfolio
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
