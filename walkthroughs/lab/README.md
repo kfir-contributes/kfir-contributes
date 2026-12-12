@@ -29,7 +29,7 @@ The URL fragment stores the selected case and controls. Append any of these to t
 | --- | --- |
 | `#turf?shape=1&corner=5&reverse=1` | An offset at the last corner of a reversed concave outline |
 | `#sql?case=7` | Two real commands and a semicolon inside a string |
-| `#leaflet?protocol=1` | The same four coordinates in two axis orders |
+| `#leaflet?protocol=1&crs=0` | Switch among three coordinate systems with the same corners |
 | `#flight?width=-80&ms=20` | An 80 px sidebar opens on the right, 20 ms into a 100 ms map flight |
 | `#beets?steps=ml` | A track moved to album B, then reloaded with stale metadata |
 | `#ajv?mask=9` | A schema that validates a cat's name but accepts a number for a fish |
@@ -40,7 +40,8 @@ The URL fragment stores the selected case and controls. Append any of these to t
 ## What runs in the browser
 
 - The [comparator](src/comparison.ts) runs the same TypeScript verifier as the [exhaustive tests](../natural-order/audit.test.ts). The natural sort preset uses signs measured with math.js 15.3.0. Edited signs and the tie example are experiments.
-- The [Leaflet panel](src/geometry.ts) draws the request and its server-side interpretation for a test coordinate system. The [Mido stepper](src/state.ts) illustrates one possible thread schedule. Their independent [WMS](../wms.mjs) and [queue](../rtmidi_close.py) programs exercise the real libraries.
+- The [Leaflet panel](src/geometry.ts) reads [bounding boxes](data/wms.json) from the merged commit and its parent. It draws the regions a server would return. [Replay the two revisions](../leaflet-wms.md) to check the values and the `SRS` and `CRS` parameters after each protocol switch.
+- The [Mido stepper](src/state.ts) illustrates one possible thread schedule. The independent [queue program](../rtmidi_close.py) exercises the real library.
 - The [flight replay](test/flight.mjs) runs 210 flights in Chrome through MapLibre’s public API. The viewer reads the [measured values](data/flights.json) and draws the destination and the center of the visible viewport. [Reproduce the measurements](../flight-padding.md).
 - The other panels read recorded outputs from pinned versions. The [JavaScript replay](test/replay.mjs) checks math.js, Ajv, Turf and Polylabel. The [Python replay](test/replay.py) checks the SQLFluff trees, PostgreSQL statement spans and [beets album lookups](../album-cache.md). The beets table includes the initial read plus all 1,010 distinct operation sequences. A later exception can follow an earlier stale read, so the table preserves results beyond the first failure.
 

@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { readRoute, indexInRange } from "../src/route.ts";
 import cases from "../src/cases.json" with { type: "json" };
+import wms from "../data/wms.json" with { type: "json" };
 import traces from "../data/albums.json" with { type: "json" };
 import offsets from "../data/offsets.json" with { type: "json" };
 import settings from "../data/settings.json" with { type: "json" };
@@ -217,4 +218,17 @@ test("camera drift is half the sidebar width at zoom four", () => {
     if (i) assert.ok(frame.zoom > stopped[i - 1].zoom);
   }
   assert.deepEqual(stopped[5], { ms: 50, lng: 6.94733198, lat: 46.72539328, zoom: 3.18562734 });
+});
+
+test("the WMS merge changes only the custom northing-first request in 1.3", () => {
+  const east = "10,15,25,35";
+  const north = "15,10,35,25";
+  assert.deepEqual(
+    wms.map((r) => r.code),
+    ["TEST:NE", "TEST:EN", "EPSG:4326"],
+  );
+  for (const row of wms) {
+    assert.deepEqual(row.original, [east, row.code === "EPSG:4326" ? north : east]);
+    assert.deepEqual(row.merged, [east, row.code === "TEST:EN" ? east : north]);
+  }
 });

@@ -110,7 +110,22 @@ try {
     "10, 15, 25, 35",
   ]);
   assert.equal(await page.locator(".plots .before").count(), 0);
-  await roundTrip("leaflet?protocol=0");
+  await roundTrip("leaflet?protocol=0&crs=0");
+  const east = "10, 15, 25, 35";
+  const north = "15, 10, 35, 25";
+  for (const [i, code] of ["TEST:NE", "TEST:EN", "EPSG:4326"].entries()) {
+    await page.selectOption("#crs", String(i));
+    for (const v of [1, 0, 1]) {
+      await page.getByRole("button", { name: v ? "WMS 1.3.0" : "WMS 1.1.1" }).click();
+      assert.deepEqual(await page.locator(".plots small").allTextContents(), [
+        v && i === 2 ? north : east,
+        v && i !== 1 ? north : east,
+      ]);
+      assert.equal(await page.locator("#readout b").innerText(), (v ? "CRS=" : "SRS=") + code);
+      assert.equal(await page.locator(".plots .before").count(), Number(v && i === 0));
+    }
+  }
+  await roundTrip("leaflet?protocol=1&crs=2");
   await chapter("beets");
   const colors = () => page.locator(".music-output b").allTextContents();
   assert.deepEqual(await colors(), ["Blue", "Red", "Blue"]);

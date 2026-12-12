@@ -1,4 +1,5 @@
 import geom from "../data/offsets.json";
+import wms from "../data/wms.json";
 import polygons from "../data/radii.json";
 import { bar, stage, setCaption, choice, pills, onPill, element, select } from "./controls.ts";
 import { good, bad, ink, blue, svg, grid, drawLine, dot, transform, plot } from "./plot.ts";
@@ -64,15 +65,25 @@ export function turf(params: URLSearchParams) {
 }
 
 export function leaflet(params: URLSearchParams) {
-  const protocol = initial(params, "protocol", 2, 1);
-  bar.innerHTML = pills("protocol", "Protocol", ["WMS 1.1.1", "WMS 1.3.0"], protocol);
-  function render(v: number) {
+  let protocol = initial(params, "protocol", 2, 1);
+  bar.innerHTML =
+    pills("protocol", "Protocol", ["WMS 1.1.1", "WMS 1.3.0"], protocol) +
+    choice(
+      "crs",
+      "System",
+      ["Custom · north first", "Custom · east first", "Built-in · EPSG:4326"],
+      initial(params, "crs", wms.length),
+    );
+  const crs = select("crs");
+  function render() {
+    const row = wms[Number(crs.value)];
+    const northFirst = protocol === 1 && row.code !== "TEST:EN";
     const intended = [10, 15, 25, 35];
     const swapAxes = ([x, y, maxX, maxY]: number[]) => [y, x, maxY, maxX];
     const panel = (fixed: boolean) => {
-      // A WMS 1.3 server reads this test CRS in northing-first order.
-      const req = fixed && v ? swapAxes(intended) : intended;
-      const region = v ? swapAxes(req) : req;
+      // Read the real request first, then interpret it the way the server would.
+      const req = row[fixed ? "merged" : "original"][protocol].split(",").map(Number);
+      const region = northFirst ? swapAxes(req) : req;
       const matches = region.every((value, i) => value === intended[i]);
       const xy = ([x, y]: number[]) => [70 + x * 5, 198 - y * 5];
       const rect = ([x, y, X, Y]: number[]) =>
@@ -94,7 +105,7 @@ export function leaflet(params: URLSearchParams) {
         ink +
         '" font-size="14"><text x="12" y="25">North</text><text x="289" y="206">East</text></g>';
       return plot(
-        fixed ? "Patch" : "Original",
+        fixed ? "Merged" : "Original",
         svg(
           "0 0 340 220",
           matches ? "Requested region matches intended region" : "Requested area is shifted",
@@ -106,15 +117,22 @@ export function leaflet(params: URLSearchParams) {
     };
     stage.innerHTML = '<div class="plots">' + panel(false) + panel(true) + "</div>";
     setCaption(
-      v ? "Northing first for this CRS" : "Easting first",
-      v ? "Dashed blue shows the intended tile." : "Both versions request the same area.",
+      (protocol ? "CRS=" : "SRS=") + row.code,
+      northFirst
+        ? "Northing first. Dashed blue shows the intended tile."
+        : "Easting first. Both requests match.",
     );
   }
+  function update() {
+    saveOptions({ protocol, crs: crs.value });
+    render();
+  }
+  crs.onchange = update;
   onPill("protocol", (value) => {
-    saveOptions({ protocol: value });
-    render(value);
+    protocol = value;
+    update();
   });
-  render(protocol);
+  render();
 }
 
 export function poly(params: URLSearchParams) {
