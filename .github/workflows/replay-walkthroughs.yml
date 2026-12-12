@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: 0270cf3dda572ff3a3aaad9889ea2306828137ff
+          ref: 9521d6e3dd321949521d7fb5ef93ca3430b68c11
           path: portfolio
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
@@ -227,7 +227,7 @@ jobs:
           dist=../../../turf/packages/turf-line-offset/dist
           node test/replay.mjs turf "$dist/before-1735.mjs" "$dist/index.js"
           node test/replay.mjs polylabel ../../../polylabel/before.mjs ../../../polylabel/polylabel.js
-          echo "5dcde96c6dccac13f390593575f7940ba960c20b48d1f88f5340028f9b6ddf3e  dist/index.html" | sha256sum --check
+          echo "550b7eb98a72db7c14031e5293d23c91708761b542a736b86c6ac19b89806dba  dist/index.html" | sha256sum --check
       - name: Exercise all eleven chapters offline in Chrome
         working-directory: portfolio/walkthroughs/lab
         run: |
@@ -276,13 +276,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: 0270cf3dda572ff3a3aaad9889ea2306828137ff
+          ref: 9521d6e3dd321949521d7fb5ef93ca3430b68c11
           path: portfolio
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: kfir-contributes/bottleneck
-          ref: 7bd7bc2603e53044b43e7ac136f6da167602aaf2
+          ref: 4fc8633c48af84673a59048b11e152259940551c
           fetch-depth: 0
           path: measurements
           persist-credentials: false
@@ -294,9 +294,11 @@ jobs:
         working-directory: measurements
         run: |
           parent=e369acbfaeb3bf4c84864a8613f7b1271fb39b74
-          patch=bfaab7e6f050cfb3e19461503b96b904300e24a4
-          test "$(git rev-parse "$patch^")" = "$parent"
-          git diff --exit-code "$patch" HEAD -- bottleneck asv_bench pyproject.toml setup.py uv.lock
+          patch=83525909d6e4233044c7f4242e32fe97593d07e4
+          prior=bfaab7e6f050cfb3e19461503b96b904300e24a4
+          test "$(git rev-parse "$patch^")" = "$prior"
+          test "$(git rev-parse "$prior^")" = "$parent"
+          git diff --exit-code "$patch" HEAD -- . ':!.github'
           test "$(git diff --name-only "$parent" "$patch" | wc -l)" -eq 3
           python - <<'PY'
           from pathlib import Path
@@ -305,17 +307,20 @@ jobs:
           def rev(ref):
               return subprocess.check_output(['git', 'rev-parse', ref], text=True).strip()
           assert record['measurementRevision'] == rev('HEAD')
-          assert record['candidate'] == rev('bfaab7e6f050cfb3e19461503b96b904300e24a4')
-          assert record['parent'] == rev(record['candidate'] + '^')
+          assert record['candidate'] == rev('83525909d6e4233044c7f4242e32fe97593d07e4')
+          assert record['parent'] == rev(record['candidate'] + '~2')
           PY
-          mkdir "$RUNNER_TEMP/upstream"
+          mkdir "$RUNNER_TEMP/upstream" "$RUNNER_TEMP/blocks"
+          git archive "$prior" | tar -x -C "$RUNNER_TEMP/blocks"
           git archive "$parent" | tar -x -C "$RUNNER_TEMP/upstream"
           uv sync --frozen --no-editable --group test
           uv pip install pandas==3.1.2
           uv pip install --target "$RUNNER_TEMP/before" --no-deps "$RUNNER_TEMP/upstream"
-      - name: Recheck boundaries and compare native results with the parent and pandas
+          uv pip install --target "$RUNNER_TEMP/prior" --no-deps "$RUNNER_TEMP/blocks"
+      - name: Test sparse windows, block boundaries, wide counts and pandas agreement
         working-directory: measurements
         run: |
+          .venv/bin/python -I -B .github/rank_limits.py "$RUNNER_TEMP/before" "$RUNNER_TEMP/prior"
           .venv/bin/python -I -B .github/rank_windows.py
           .venv/bin/python -I -B .github/rank_profile.py "$RUNNER_TEMP/before"
           cd "$RUNNER_TEMP"
