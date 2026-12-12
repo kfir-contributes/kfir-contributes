@@ -2,9 +2,9 @@
 
 I work on Python, TypeScript and JavaScript libraries. These examples follow a bug from the first failing input to a regression test you can run.
 
-[All six examples passed together on Linux](https://github.com/kfir-contributes/kfir-contributes/actions/runs/48992004256) · [Exact revisions and commands](https://github.com/kfir-contributes/kfir-contributes/blob/2a857b1cce5edb864f2c6c16c017f099ec48a311/.github/workflows/replay-walkthroughs.yml)
+[Six-example Linux verification run](https://github.com/kfir-contributes/kfir-contributes/actions/runs/48992004256) · [Exact revisions and commands](https://github.com/kfir-contributes/kfir-contributes/blob/2a857b1cce5edb864f2c6c16c017f099ec48a311/.github/workflows/replay-walkthroughs.yml)
 
-[Leaflet PR](https://github.com/Leaflet/Leaflet/pull/10691) · [Turf](#turf--the-missing-corner) · [SQLFluff](#sqlfluff--one-statement-or-two) · [math.js](#mathjs--a-sorting-cycle-in-three-strings) · [Mido](#mido--closing-a-midi-input) · [Polylabel](#mapbox-polylabel--knowing-when-to-stop-searching)
+[Leaflet PR](https://github.com/Leaflet/Leaflet/pull/10691) · [Turf](#turf--the-missing-corner) · [SQLFluff](#sqlfluff--one-statement-or-two) · [Ajv](#ajv--a-missing-field-in-a-union) · [math.js](#mathjs--a-sorting-cycle-in-three-strings) · [Mido](#mido--closing-a-midi-input) · [Polylabel](#mapbox-polylabel--knowing-when-to-stop-searching)
 
 ## Leaflet · Getting the right map tile
 
@@ -30,7 +30,15 @@ The fix calculates each corner from two intact segments. A test checks the exact
 
 SQLFluff rejected a valid PostgreSQL list of schemas at the first comma. A second input revealed a quieter failure. The parser read `ALTER DATABASE db SET default_transaction_read_only = ON;` as **two statements with zero errors**.
 
-The patch reuses the existing list grammar and keeps the setting attached to its database. The tests inspect the parse tree and check that a trailing comma still fails and a real second statement stays separate. [Replay seven cases](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/database-settings.md) · [Python suite](https://github.com/kfir-contributes/sqlfluff/actions/runs/48981137456) · [Rust-enabled suite](https://github.com/kfir-contributes/sqlfluff/actions/runs/48982644468)
+The patch reuses the existing list grammar and keeps the setting attached to its database. On **330 generated inputs**, the original code matched PostgreSQL’s parser on 34. The patch matched all 330 on statement boundaries, scope, assignment kind, parameter and ordered values.
+
+[Seven worked examples](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/database-settings.md) · [PostgreSQL comparison](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/postgres_reference.py) · [Python suite](https://github.com/kfir-contributes/sqlfluff/actions/runs/48981137456) · [Rust-enabled suite](https://github.com/kfir-contributes/sqlfluff/actions/runs/48982644468)
+
+## Ajv · A missing field in a union
+
+**Standalone TypeScript experiment** · [Upstream design question](https://github.com/ajv-validator/ajv/issues/2567#issuecomment-7600119066) · [Key-coverage checker](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/tagged-schema/coverage.ts) · [Run the comparison](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/tagged-schema/README.md)
+
+A schema for cats and fish compiled even though the cat branch forgot a required field. The checker combines rules from the parent and each branch. Across **64 ways** to place two rules for a shared field, it identified the same 39 incomplete schemas as the runtime tests.
 
 ## math.js · A sorting cycle in three strings
 
@@ -64,9 +72,8 @@ Polylabel searches for the largest circle that fits in a polygon. A 32 × 2 rect
 | **python-jsonschema** | Would the tests catch a regression in just one schema draft? Disabling minimum validation for Draft 4 left the original message test passing. The expanded test failed on Draft 4 and identified the affected rule. [Regression tests on the fork](https://github.com/kfir-contributes/jsonschema/commit/f270189a53479edb9bb56dcda0130d1f1b088efd) |
 | **Jupyter nbconvert** | A notebook link to `#A1` missed a heading rendered as `a1`. Running the same input through the notebook exporter and through standalone Pandoc produced the same mismatch, narrowing the search beyond the notebook template. [Upstream diagnosis](https://github.com/jupyter/nbconvert/issues/1627#issuecomment-7636220544) · [Runnable comparison](https://github.com/kfir-contributes/nbconvert/commit/9df5636) · [Ubuntu run](https://github.com/kfir-contributes/nbconvert/actions/runs/48652324079) |
 
-### TypeScript and browser behavior
+### Browser behavior
 
-- **Ajv · Discriminated unions.** Three compiler examples exposed a compatibility constraint. Requiring a complete schema in every branch catches a missing field, but also rejects a valid schema that checks a shared field on the parent. [Type-check results and upstream design question](https://github.com/ajv-validator/ajv/issues/2567#issuecomment-7600119066)
 - **Leaflet · Mobile pinch zoom.** A Chrome DevTools Protocol test checks where both fingers land, then sends the same gesture over a marker and over the map background. Across Leaflet 1.7.1 and 1.9.4, all four cases zoomed from level 13 to 16 in Chrome mobile emulation. Physical Android behavior remains open. [Test code](https://github.com/kfir-contributes/Leaflet/blob/9238c47/marker_pinch.py) · [Browser run](https://github.com/kfir-contributes/Leaflet/actions/runs/48887948673) · [Upstream report](https://github.com/Leaflet/Leaflet/issues/9258#issuecomment-7636800635)
 
 </details>
