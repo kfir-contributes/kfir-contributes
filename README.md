@@ -1,6 +1,8 @@
 # Kfir · Open-source engineering
 
-[JavaScript mapping](#leaflet--getting-the-right-map-tile) · [Python parsing](#sqlfluff--one-statement-or-two) · [Geometry](#mapbox-polylabel--knowing-when-a-geometric-search-is-finished) · [Concurrency](#mido--closing-a-midi-input-without-leaving-readers-blocked) · [TypeScript](#typescript-and-browser-behavior)
+[JavaScript mapping](#leaflet--getting-the-right-map-tile) · [Python parsing](#sqlfluff--one-statement-or-two) · [TypeScript ordering](#mathjs--a-sorting-cycle-in-three-strings) · [Geometry](#mapbox-polylabel--knowing-when-a-geometric-search-is-finished) · [Concurrency](#mido--closing-a-midi-input-without-leaving-readers-blocked)
+
+[Replay the Leaflet, SQLFluff and Mido examples on pinned revisions](https://github.com/kfir-contributes/kfir-contributes/actions/runs/48983021688)
 
 ## Leaflet · Getting the right map tile
 
@@ -18,7 +20,15 @@ SQLFluff rejected a valid PostgreSQL list of schemas at the first comma. A secon
 
 The Python patch reuses the existing list grammar and keeps the setting attached to its database. The regression fixtures check the shape of the parse tree. The runnable demo also checks that a trailing comma still fails and a real second statement stays separate.
 
-**Tested fork patch** · [Issue and reporter’s reply](https://github.com/sqlfluff/sqlfluff/issues/9479#issuecomment-7638839081) · [Code and fixtures](https://github.com/kfir-contributes/sqlfluff/commit/ae54782f3d601739f96ca805d77b0bcf41f5fe54) · [Test run](https://github.com/kfir-contributes/sqlfluff/actions/runs/48981137456) · [Replay seven cases](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/database-settings.md)
+**Tested fork patch** · [Issue and reporter’s reply](https://github.com/sqlfluff/sqlfluff/issues/9479#issuecomment-7638839081) · [Code and fixtures](https://github.com/kfir-contributes/sqlfluff/commit/ae54782f3d601739f96ca805d77b0bcf41f5fe54) · [Python suite](https://github.com/kfir-contributes/sqlfluff/actions/runs/48981137456) · [Rust-enabled suite](https://github.com/kfir-contributes/sqlfluff/actions/runs/48982644468) · [Replay seven cases](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/database-settings.md)
+
+## math.js · A sorting cycle in three strings
+
+Can every comparison reverse correctly and still produce an impossible ordering? In math.js 15.3.0, natural sorting ranks `"0.5" < "1e-7" < "1e-6" < "0.5"`. Each pair gives opposite signs when reversed. The cycle comes from mixing numeric and text comparisons at the point where JavaScript switches to scientific notation.
+
+A TypeScript checker builds a directed graph from the comparisons and looks for triangles. Its tests compare the search with direct enumeration across 4,096 small comparison tables.
+
+**Reproducible finding** · [Maintainer’s question](https://github.com/josdejong/mathjs/issues/3855#issuecomment-7320209393) · [Run the example](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/natural-order/README.md) · [TypeScript search](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/natural-order/cycle.ts) · [Tests](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/natural-order/cycle.test.ts)
 
 ## Mapbox Polylabel · Knowing when a geometric search is finished
 
