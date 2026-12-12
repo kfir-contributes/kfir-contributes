@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: f33b1b46f7ac2bd8be05c8d9c90630daa5e958cb
+          ref: 8d91fc0d5e620fe76d52a1572fc15c69f3ea9b2e
           path: portfolio
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
@@ -213,10 +213,38 @@ jobs:
           dist=../../../turf/packages/turf-line-offset/dist
           node test/replay.mjs turf "$dist/before-1735.mjs" "$dist/index.js"
           node test/replay.mjs polylabel ../../../polylabel/before.mjs ../../../polylabel/polylabel.js
-          echo "0458fae72582ccd48849bf49404c583d9a2fa32067b779af77cf6a5079acd8db  dist/index.html" | sha256sum --check
-      - name: Exercise all eight chapters offline in Chrome
+          echo "905a35b00702b2502fbad8344547023bcb2c984c5b63441dd267b5d2ee7e1b31  dist/index.html" | sha256sum --check
+      - name: Exercise all nine chapters offline in Chrome
         working-directory: portfolio/walkthroughs/lab
         run: |
           CHROME_PATH=$(command -v google-chrome)
           export CHROME_PATH
           node test/browser.mjs
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: kfir-contributes/maplibre-gl-js
+          ref: 1b3d7d13080b46d163b77d1c7bf8cd2bfdb46965
+          path: flight-map
+          fetch-depth: 3
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: flight-map/.nvmrc
+          package-manager-cache: false
+      - name: Generate the MapLibre sources for all three builds
+        working-directory: flight-map
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run generate-style-code
+          npm run generate-unicode-data
+          npm run generate-struct-arrays
+          npm run generate-shaders
+      - name: Run 210 MapLibre flights and verify the saved positions and diagram
+        working-directory: portfolio/walkthroughs/lab
+        env:
+          GOMAXPROCS: '2'
+        run: |
+          CHROME_PATH=$(command -v google-chrome)
+          export CHROME_PATH
+          node test/flight.mjs ../../../flight-map
+          node test/flight-chart.mjs
