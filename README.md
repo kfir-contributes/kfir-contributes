@@ -2,9 +2,9 @@
 
 I work on Python, TypeScript and JavaScript libraries. These examples follow a bug from the first failing input to a regression test you can run.
 
-[All seven examples passed together on Linux](https://github.com/kfir-contributes/kfir-contributes/actions/runs/48993871327) · [Exact revisions and commands](https://github.com/kfir-contributes/kfir-contributes/blob/d3672202965abd3393988e9300af52cc34c36f92/.github/workflows/replay-walkthroughs.yml)
+[All eight examples passed together on Linux](https://github.com/kfir-contributes/kfir-contributes/actions/runs/48999690001) · [Exact revisions and commands](https://github.com/kfir-contributes/kfir-contributes/blob/6810cc5dd8faed585d6c46af1491326afc5e3123/.github/workflows/replay-walkthroughs.yml)
 
-[Leaflet PR](https://github.com/Leaflet/Leaflet/pull/10691) · [Turf](#turf--the-missing-corner) · [SQLFluff](#sqlfluff--one-statement-or-two) · [Ajv](#ajv--a-missing-field-in-a-union) · [math.js](#mathjs--a-sorting-cycle-in-three-strings) · [Mido](#mido--closing-a-midi-input) · [Polylabel](#mapbox-polylabel--knowing-when-to-stop-searching)
+[Leaflet PR](https://github.com/Leaflet/Leaflet/pull/10691) · [Turf](#turf--the-missing-corner) · [SQLFluff](#sqlfluff--one-statement-or-two) · [beets](#beets--when-a-track-changes-albums) · [Ajv](#ajv--a-missing-field-in-a-union) · [math.js](#mathjs--a-sorting-cycle-in-three-strings) · [Mido](#mido--closing-a-midi-input) · [Polylabel](#mapbox-polylabel--knowing-when-to-stop-searching)
 
 ## Leaflet · Getting the right map tile
 
@@ -33,6 +33,14 @@ SQLFluff rejected a valid PostgreSQL list of schemas at the first comma. A secon
 The patch reuses the existing list grammar and keeps the setting attached to its database. On **330 generated inputs**, the original code matched PostgreSQL’s parser on 34. The patch matched all 330 on statement boundaries, scope, assignment kind, parameter and ordered values.
 
 [Seven worked examples](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/database-settings.md) · [PostgreSQL comparison](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/postgres_reference.py) · [Python suite](https://github.com/kfir-contributes/sqlfluff/actions/runs/48981137456) · [Rust-enabled suite](https://github.com/kfir-contributes/sqlfluff/actions/runs/48982644468)
+
+## beets · When a track changes albums
+
+**Tested fork patch** · Python · [Issue #4944](https://github.com/beetbox/beets/issues/4944) · [Code and tests](https://github.com/kfir-contributes/beets/commit/df2a5a2e3f2666ba38c9197323fa4e45c4bb52ed) · [Full suite](https://github.com/kfir-contributes/beets/actions/runs/48998952053)
+
+A song can have the right album ID and still show the previous album’s metadata. Reloading the track bypassed the code that clears its cache. The fix checks the album ID and handles deletion during a lookup.
+
+A [small reference model](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/album_cache.py) compared two copies of a track through **1,010 operation sequences**. The patch matched every sequence. After the first lookup, 200 unchanged reads needed no further database queries. [Run the comparison](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/album-cache.md)
 
 ## Ajv · A missing field in a union
 
