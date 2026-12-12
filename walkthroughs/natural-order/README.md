@@ -2,6 +2,8 @@
 
 In [math.js #3855](https://github.com/josdejong/mathjs/issues/3855#issuecomment-7320209393), a maintainer asked for a failure of transitivity where each pair still gives opposite signs when reversed. Here is one in math.js 15.3.0.
 
+After the [six comparisons were posted](https://github.com/josdejong/mathjs/issues/3855#issuecomment-7653089561), [gwhitney updated the report](https://github.com/josdejong/mathjs/issues/3855#issuecomment-7656102236) to capture this separate failure. The example gives a future replacement a concrete case to check.
+
 | Left | Right | `compareNatural(left, right)` | Reverse |
 | --- | --- | ---: | ---: |
 | `"0.5"` | `"1e-7"` | −1 | +1 |

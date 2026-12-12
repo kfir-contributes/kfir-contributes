@@ -4,7 +4,7 @@ I work on Python, TypeScript and JavaScript libraries. These examples follow a b
 
 [All eight examples passed together on Linux](https://github.com/kfir-contributes/kfir-contributes/actions/runs/48999690001) · [Exact revisions and commands](https://github.com/kfir-contributes/kfir-contributes/blob/6810cc5dd8faed585d6c46af1491326afc5e3123/.github/workflows/replay-walkthroughs.yml)
 
-[Leaflet PR](https://github.com/Leaflet/Leaflet/pull/10691) · [Turf](#turf--the-missing-corner) · [SQLFluff](#sqlfluff--one-statement-or-two) · [beets](#beets--when-a-track-changes-albums) · [Ajv](#ajv--a-missing-field-in-a-union) · [math.js](#mathjs--a-sorting-cycle-in-three-strings) · [Mido](#mido--closing-a-midi-input) · [Polylabel](#mapbox-polylabel--knowing-when-to-stop-searching)
+[Leaflet PR](https://github.com/Leaflet/Leaflet/pull/10691) · [math.js](#mathjs--a-sorting-cycle-in-three-strings) · [Turf](#turf--the-missing-corner) · [SQLFluff](#sqlfluff--one-statement-or-two) · [beets](#beets--when-a-track-changes-albums) · [Ajv](#ajv--a-missing-field-in-a-union) · [Mido](#mido--closing-a-midi-input) · [Polylabel](#mapbox-polylabel--knowing-when-to-stop-searching)
 
 ## Leaflet · Getting the right map tile
 
@@ -13,6 +13,16 @@ I work on Python, TypeScript and JavaScript libraries. These examples follow a b
 A map server can return a valid image of the wrong place. Some coordinate systems list northing before easting. Leaflet recognized that order for one built-in system. The patch lets a custom coordinate system declare its axis order through `yx`, a name suggested during review.
 
 The test uses asymmetric bounds so swapping the axes changes the request. The same tile must produce `10,15,25,35` under WMS 1.1 and `15,10,35,25` under WMS 1.3 for this coordinate system. [Run the example](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/leaflet-wms.md) · [Chromium, build, lint and type checks](https://github.com/kfir-contributes/Leaflet/actions/runs/48884369082)
+
+## math.js · A sorting cycle in three strings
+
+**Acknowledged upstream** · TypeScript · [Maintainer’s question](https://github.com/josdejong/mathjs/issues/3855#issuecomment-7320209393) · [Counterexample](https://github.com/josdejong/mathjs/issues/3855#issuecomment-7653089561) · [Graph search](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/natural-order/cycle.ts) · [Tests](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/natural-order/cycle.test.ts)
+
+Can every comparison reverse correctly and still produce an impossible ordering? In math.js 15.3.0, natural sorting ranks `"0.5" < "1e-7" < "1e-6" < "0.5"`. Each pair gives opposite signs when reversed. Mixing numeric and text comparisons creates the cycle.
+
+[gwhitney updated the issue](https://github.com/josdejong/mathjs/issues/3855#issuecomment-7656102236) to include this failure and confirmed the example will help evaluate a future fix.
+
+The checker finds a triangle in a directed graph of comparison results. Its tests cross-check the search against direct enumeration on all **4,096 tables** in a four-item test model. [Run the example and trace the conversions](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/natural-order/README.md)
 
 ## Turf · The missing corner
 
@@ -47,14 +57,6 @@ A [small reference model](https://github.com/kfir-contributes/kfir-contributes/b
 **Standalone TypeScript experiment** · [Upstream design question](https://github.com/ajv-validator/ajv/issues/2567#issuecomment-7600119066) · [Key-coverage checker](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/tagged-schema/coverage.ts) · [Run the comparison](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/tagged-schema/README.md)
 
 A schema for cats and fish compiled even though the cat branch forgot a required field. The checker combines rules from the parent and each branch. Across **64 ways** to place two rules for a shared field, it identified the same 39 incomplete schemas as the runtime tests.
-
-## math.js · A sorting cycle in three strings
-
-**Finding shared upstream** · TypeScript · [Maintainer’s question](https://github.com/josdejong/mathjs/issues/3855#issuecomment-7320209393) · [Counterexample](https://github.com/josdejong/mathjs/issues/3855#issuecomment-7653089561) · [Graph search](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/natural-order/cycle.ts) · [Tests](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/natural-order/cycle.test.ts)
-
-Can every comparison reverse correctly and still produce an impossible ordering? In math.js 15.3.0, natural sorting ranks `"0.5" < "1e-7" < "1e-6" < "0.5"`. Each pair gives opposite signs when reversed. Mixing numeric and text comparisons creates the cycle.
-
-The checker finds a triangle in a directed graph of comparison results. Its tests cross-check the search against direct enumeration on all **4,096 tables** in a four-item test model. [Run the example and trace the conversions](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/natural-order/README.md)
 
 ## Mido · Closing a MIDI input
 
