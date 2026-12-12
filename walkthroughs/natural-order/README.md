@@ -40,6 +40,8 @@ The [example](example.ts) searches sixteen strings, prints all six comparisons f
 
 The [TypeScript search](cycle.ts) asks the comparator about each pair in both directions. It adds a directed edge only when one comparison is negative and the reverse is positive. A path of two edges with a third edge back to the start gives the three values.
 
+For testing a candidate replacement, the [total preorder checker](audit.md) also finds inconsistent ties and returns a concrete witness. It uses linear auxiliary space and agrees with a direct oracle on 78,732 small comparison tables.
+
 For `n` samples, building the graph takes `n(n − 1)` comparator calls and at most quadratic storage. Looking for a triangle can take cubic time, with no further comparator calls. This is intended for small, targeted inputs. Finding no triangle establishes only that the sampled graph contains no strict three-way cycle.
 
 The [tests](cycle.test.ts) cross-check the search against direct enumeration on all 4,096 tables formed by giving each of six pairs one of four states. A pair can point either way, tie, or give a negative result in both directions. The tests also check non-unit comparison results and invalid comparisons.
