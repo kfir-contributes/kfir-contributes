@@ -1,5 +1,7 @@
 # Five-minute walkthrough · A valid tile from the wrong place
 
+[Leaflet merged PR #10691](https://github.com/Leaflet/Leaflet/pull/10691) on December 12, 2026. This example runs Leaflet's own request builder at [the merge commit](https://github.com/Leaflet/Leaflet/commit/d912d524ff5d7d49a3f8ed25b555811393ca2415) and its immediate parent.
+
 ## 0:00–1:00 · Predict the request
 
 A map tile spans eastings 10 to 25 and northings 15 to 35. Its coordinate system declares northing first for WMS 1.3. Before running the example, write down the four numbers each server should receive.
@@ -17,15 +19,16 @@ Use Git and Node.js 24 or later in an empty directory. The demo calls Leaflet's 
 
 ```sh
 git clone --depth 1 https://github.com/kfir-contributes/kfir-contributes.git portfolio
-git clone --branch fix/wms-coordinate-axis-order https://github.com/kfir-contributes/Leaflet.git leaflet
-git -C leaflet switch --detach d2ca577a1fa011f80f552416a9a1cd4ae514f3a7
+git init leaflet
+git -C leaflet fetch --depth=2 https://github.com/Leaflet/Leaflet.git d912d524ff5d7d49a3f8ed25b555811393ca2415
+git -C leaflet switch --detach fcecf38e383b7ce0e6924ff98d492a9e8f2ac181
 node portfolio/walkthroughs/wms.mjs leaflet
 ```
 
 The first assertion passes. The second prints `bbox=10,15,25,35` and exits with an assertion error. Now change only the Leaflet revision and run the same demo again.
 
 ```sh
-git -C leaflet switch --detach 3e7d04b2f1c7592fe9b66bbf8768f94a43c39ea9
+git -C leaflet switch --detach d912d524ff5d7d49a3f8ed25b555811393ca2415
 node portfolio/walkthroughs/wms.mjs leaflet
 ```
 
@@ -37,6 +40,21 @@ The original code recognized one built-in coordinate system by class identity. A
 
 ## 4:00–5:00 · Explain what the tests establish
 
-The small demo isolates serialization. The PR's browser regression test attaches a real WMS layer to a map, uses a custom projected CRS, and requests tile (1, 0) at zoom 2. It switches protocol versions on that same layer and checks the resulting URL. A tile with identical x and y bounds could let an axis reversal slip through, so the test checks that the lower bounds differ. [Browser test and full checks](https://github.com/kfir-contributes/Leaflet/actions/runs/48884369082)
+The small demo isolates serialization. The PR's browser regression test attaches a real WMS layer to a map, uses a custom projected CRS, and requests tile (1, 0) at zoom 2. It switches protocol versions on that same layer and checks the resulting URL. A tile with identical x and y bounds could let an axis reversal slip through, so the test checks that the lower bounds differ. [Leaflet’s Chromium, Firefox and WebKit jobs](https://github.com/Leaflet/Leaflet/actions/runs/49014233024)
 
-**Question to practice:** What would break if the code swapped axes during projection instead? Trace where projected coordinates become a protocol-specific string, then explain why the WMS 1.1 assertion matters.
+Would the fix accidentally change every WMS 1.3 request? [A second test](lab/test/wms.mjs) switches one layer from 1.3 to 1.1 and back. It checks uppercase and lowercase parameter names, the value of `CRS` or `SRS`, and the absence of stale parameters. Here are the [recorded bounding boxes](lab/data/wms.json).
+
+| Coordinate system | WMS 1.1.1 on both revisions | Original WMS 1.3.0 | Merged WMS 1.3.0 |
+| --- | --- | --- | --- |
+| Custom, northing first | `10,15,25,35` | `10,15,25,35` | **`15,10,35,25`** |
+| Custom, easting first | `10,15,25,35` | `10,15,25,35` | `10,15,25,35` |
+| Built-in EPSG:4326 | `10,15,25,35` | `15,10,35,25` | `15,10,35,25` |
+
+Only one cell should change between the two WMS 1.3 columns. An unconditional swap would break the second row. These tests check the request URL. A real server still has to implement the declared axis order.
+
+```sh
+git -C leaflet switch --detach fcecf38e383b7ce0e6924ff98d492a9e8f2ac181
+node portfolio/walkthroughs/lab/test/wms.mjs leaflet original
+git -C leaflet switch --detach d912d524ff5d7d49a3f8ed25b555811393ca2415
+node portfolio/walkthroughs/lab/test/wms.mjs leaflet merged
+```

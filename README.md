@@ -1,6 +1,6 @@
 # Kfir · Open-source engineering
 
-[Leaflet approved a fix for map requests with reversed axes](https://github.com/Leaflet/Leaflet/pull/10691#pullrequestreview-6314788697). [A math.js collaborator added a three-string counterexample to the issue](https://github.com/josdejong/mathjs/issues/3855#issuecomment-7656102236). The examples below show how to reproduce each failure, test a change and check what it still leaves open.
+[Leaflet merged a fix for map requests with reversed axes](https://github.com/Leaflet/Leaflet/pull/10691). [A math.js collaborator added a three-string counterexample to the issue](https://github.com/josdejong/mathjs/issues/3855#issuecomment-7656102236). The examples below show how to reproduce each failure, test a change and check what it still leaves open.
 
 **[Download nine interactive examples (ZIP)](https://github.com/kfir-contributes/kfir-contributes/archive/5b09f48d699a69e4e720bd1a3121e1b038f57a80.zip)** · [Quick tour](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/lab/README.md) · [Source and verification](#verification)
 
@@ -10,11 +10,11 @@ Extract the ZIP and open `index.html` in a browser. It works offline. **Print br
 
 ## Leaflet · Getting the right map tile
 
-**[PR approved, awaiting merge](https://github.com/Leaflet/Leaflet/pull/10691#pullrequestreview-6314788697)** · JavaScript · [Patch and browser test](https://github.com/Leaflet/Leaflet/pull/10691/files) · [Reviewer feedback](https://github.com/Leaflet/Leaflet/pull/10691#discussion_r4885918332) · [Revision](https://github.com/Leaflet/Leaflet/pull/10691#discussion_r4894452081)
+**[Merged upstream · #10691](https://github.com/Leaflet/Leaflet/commit/d912d524ff5d7d49a3f8ed25b555811393ca2415)** · JavaScript · [Patch and browser test](https://github.com/Leaflet/Leaflet/pull/10691/files) · [Reviewer feedback](https://github.com/Leaflet/Leaflet/pull/10691#discussion_r4885918332) · [Revision](https://github.com/Leaflet/Leaflet/pull/10691#discussion_r4894452081) · [Approval](https://github.com/Leaflet/Leaflet/pull/10691#pullrequestreview-6314788697)
 
 A map server can return a valid image of the wrong place. Some coordinate systems list northing before easting. Leaflet recognized that order for one built-in system. The patch lets a custom coordinate system declare its axis order through `yx`, a name suggested during review.
 
-The test uses asymmetric bounds so swapping the axes changes the request. The same tile must produce `10,15,25,35` under WMS 1.1 and `15,10,35,25` under WMS 1.3 for this coordinate system. [Run the example](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/leaflet-wms.md) · [Chromium, build, lint and type checks](https://github.com/kfir-contributes/Leaflet/actions/runs/48884369082)
+The test uses asymmetric bounds so swapping the axes changes the request. The same tile must produce `10,15,25,35` under WMS 1.1 and `15,10,35,25` under WMS 1.3 for this coordinate system. [Run the example](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/leaflet-wms.md) · [Upstream Chromium, Firefox and WebKit results](https://github.com/Leaflet/Leaflet/actions/runs/49014233024)
 
 ## math.js · A sorting cycle in three strings
 
