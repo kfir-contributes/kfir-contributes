@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: 720714a9f83d13d9f82a442cd7d6247392b3ecf9
+          ref: d4b69c47c07656611a21ca99bba11c1a24daf3d6
           path: portfolio
           persist-credentials: false
       - uses: actions/setup-node@v6
@@ -84,3 +84,8 @@ jobs:
           python -m pip install -q 'pytest~=7.4.0' 'ruff~=0.1.6'
           python -m pytest -o addopts= --tb=short
           ruff check .
+      - name: Check the TypeScript graph search and reproduce the math.js cycle
+        working-directory: portfolio/walkthroughs/natural-order
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm test
