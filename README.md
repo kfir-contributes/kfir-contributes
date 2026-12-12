@@ -1,8 +1,12 @@
 # Kfir · Open-source engineering
 
-I work on Python, TypeScript and JavaScript libraries. These examples follow a bug from the first failing input to a regression test you can run.
+I investigate bugs in Python, TypeScript and JavaScript libraries. Try changing the start of a path, reversing a comparison or stepping through a database lookup. Each example links the behavior to the code and tests.
 
-[All eight examples passed together on Linux](https://github.com/kfir-contributes/kfir-contributes/actions/runs/48999690001) · [Exact revisions and commands](https://github.com/kfir-contributes/kfir-contributes/blob/6810cc5dd8faed585d6c46af1491326afc5e3123/.github/workflows/replay-walkthroughs.yml)
+**[Download the eight interactive examples (ZIP)](https://github.com/kfir-contributes/kfir-contributes/archive/c8bb4c9eec64d39684c249c32861ec6b493c0916.zip)** · [Viewer source](https://github.com/kfir-contributes/kfir-contributes/tree/showcase/walkthroughs/lab) · [Quick tour](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/lab/README.md)
+
+Extract the ZIP and open `index.html` in a browser. It works offline. **Print brief** gives you a one-page summary.
+
+[Linux tests and reproducible build](https://github.com/kfir-contributes/kfir-contributes/actions/runs/49004681025) · [Exact revisions and commands](https://github.com/kfir-contributes/kfir-contributes/blob/20e77e8c31b66af2fe73fb990f06aed14f646ba3/.github/workflows/replay-walkthroughs.yml)
 
 [Leaflet PR](https://github.com/Leaflet/Leaflet/pull/10691) · [math.js](#mathjs--a-sorting-cycle-in-three-strings) · [Turf](#turf--the-missing-corner) · [SQLFluff](#sqlfluff--one-statement-or-two) · [beets](#beets--when-a-track-changes-albums) · [Ajv](#ajv--a-missing-field-in-a-union) · [Mido](#mido--closing-a-midi-input) · [Polylabel](#mapbox-polylabel--knowing-when-to-stop-searching)
 
@@ -22,7 +26,7 @@ Can every comparison reverse correctly and still produce an impossible ordering?
 
 [gwhitney updated the issue](https://github.com/josdejong/mathjs/issues/3855#issuecomment-7656102236) to include this failure and confirmed the example will help evaluate a future fix.
 
-The checker finds a triangle in a directed graph of comparison results. Its tests cross-check the search against direct enumeration on all **4,096 tables** in a four-item test model. [Run the example and trace the conversions](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/natural-order/README.md)
+A triangle search finds the cycle. Ties need a stronger check. If 0 ties 1 and 1 ties 2, can 2 still outrank 0? A [TypeScript verifier](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/natural-order/audit.md) returns the conflicting inputs in quadratic time and linear space. It agreed with an independent check on **78,732 comparison tables**. [Run the example and trace the conversions](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/natural-order/README.md)
 
 ## Turf · The missing corner
 
