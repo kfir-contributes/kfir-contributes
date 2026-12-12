@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: 1d1a08f1c081f85f81af328640b9fbd1004effe7
+          ref: 843b1dc6f27ce3fa16b82d69a73dc04967a2e80f
           path: portfolio
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
@@ -122,8 +122,8 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: kfir-contributes/turf
-          ref: 016eed564eba8c9f10b576472689b97906f09da2
-          fetch-depth: 2
+          ref: 556209452942bd59769c543961aca1597477510f
+          fetch-depth: 3
           path: turf
           persist-credentials: false
       - name: Rebuild the two Turf versions and compare the offset diagram
@@ -139,10 +139,11 @@ jobs:
           pnpm --filter @turf/line-offset build
           dist=packages/turf-line-offset/dist
           cp "$dist/index.js" "$dist/before-1735.mjs"
-          git switch --detach 016eed564eba8c9f10b576472689b97906f09da2
+          git switch --detach 556209452942bd59769c543961aca1597477510f
           pnpm --filter @turf/line-offset build
           pnpm --filter @turf/line-offset test
           node ../portfolio/walkthroughs/offset.mjs "$dist/before-1735.mjs" "$dist/index.js"
+          node ../portfolio/walkthroughs/check-offsets.mjs "$dist/before-1735.mjs" "$dist/index.js"
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
         with:
           enable-cache: false
@@ -211,12 +212,13 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           npm run check:format
           npm test
+          node ../rank-plot.mjs
           node test/replay.mjs libraries
           dist=../../../turf/packages/turf-line-offset/dist
           node test/replay.mjs turf "$dist/before-1735.mjs" "$dist/index.js"
           node test/replay.mjs polylabel ../../../polylabel/before.mjs ../../../polylabel/polylabel.js
-          echo "6e833872a35828b1ea2e37a2de70effbabbacde92c8868648e3c4a5fc0471657  dist/index.html" | sha256sum --check
-      - name: Exercise all nine chapters offline in Chrome
+          echo "c2f610dfeac338562b65696bced79a00cd4a0352ff5e053b778e91e5588f4af6  dist/index.html" | sha256sum --check
+      - name: Exercise all ten chapters offline in Chrome
         working-directory: portfolio/walkthroughs/lab
         run: |
           CHROME_PATH=$(command -v google-chrome)
@@ -250,3 +252,61 @@ jobs:
           export CHROME_PATH
           node test/flight.mjs ../../../flight-map
           node test/flight-chart.mjs
+
+  rolling-ranks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      UV_CONCURRENT_BUILDS: "1"
+      UV_CONCURRENT_INSTALLS: "2"
+      UV_CONCURRENT_DOWNLOADS: "2"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: 843b1dc6f27ce3fa16b82d69a73dc04967a2e80f
+          path: portfolio
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: kfir-contributes/bottleneck
+          ref: 7bd7bc2603e53044b43e7ac136f6da167602aaf2
+          fetch-depth: 0
+          path: measurements
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        with:
+          python-version: "3.12"
+          enable-cache: false
+      - name: Verify measured sources match the three-file feature branch
+        working-directory: measurements
+        run: |
+          parent=e369acbfaeb3bf4c84864a8613f7b1271fb39b74
+          patch=bfaab7e6f050cfb3e19461503b96b904300e24a4
+          test "$(git rev-parse "$patch^")" = "$parent"
+          git diff --exit-code "$patch" HEAD -- bottleneck asv_bench pyproject.toml setup.py uv.lock
+          test "$(git diff --name-only "$parent" "$patch" | wc -l)" -eq 3
+          python - <<'PY'
+          from pathlib import Path
+          import json, subprocess
+          record = json.loads(Path('../portfolio/walkthroughs/lab/data/rank-times.json').read_text())
+          def rev(ref):
+              return subprocess.check_output(['git', 'rev-parse', ref], text=True).strip()
+          assert record['measurementRevision'] == rev('HEAD')
+          assert record['candidate'] == rev('bfaab7e6f050cfb3e19461503b96b904300e24a4')
+          assert record['parent'] == rev(record['candidate'] + '^')
+          PY
+          mkdir "$RUNNER_TEMP/upstream"
+          git archive "$parent" | tar -x -C "$RUNNER_TEMP/upstream"
+          uv sync --frozen --no-editable --group test
+          uv pip install pandas==3.1.2
+          uv pip install --target "$RUNNER_TEMP/before" --no-deps "$RUNNER_TEMP/upstream"
+      - name: Recheck boundaries and compare native results with the parent and pandas
+        working-directory: measurements
+        run: |
+          .venv/bin/python -I -B .github/rank_windows.py
+          .venv/bin/python -I -B .github/rank_profile.py "$RUNNER_TEMP/before"
+          cd "$RUNNER_TEMP"
+          "$GITHUB_WORKSPACE/measurements/.venv/bin/python" -I -B -m pytest --pyargs bottleneck -q -W error -rx
