@@ -1,0 +1,86 @@
+name: Replay the public walkthroughs
+on:
+  push:
+    branches: [ci/replay-public-walkthroughs]
+
+permissions:
+  contents: read
+
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: 720714a9f83d13d9f82a442cd7d6247392b3ecf9
+          path: portfolio
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/checkout@v6
+        with:
+          repository: kfir-contributes/Leaflet
+          ref: 3e7d04b2f1c7592fe9b66bbf8768f94a43c39ea9
+          fetch-depth: 3
+          path: leaflet
+          persist-credentials: false
+      - name: Check both WMS protocol versions on each Leaflet revision
+        run: |
+          git -C leaflet switch --detach d2ca577a1fa011f80f552416a9a1cd4ae514f3a7
+          if node portfolio/walkthroughs/wms.mjs leaflet > before.log 2>&1; then
+            echo "Expected the original custom CRS example to fail"
+            exit 1
+          fi
+          grep -F 'WMS 1.3.0  bbox=10,15,25,35  expected=15,10,35,25' before.log
+          grep -F 'AssertionError' before.log
+          git -C leaflet switch --detach 3e7d04b2f1c7592fe9b66bbf8768f94a43c39ea9
+          node portfolio/walkthroughs/wms.mjs leaflet
+      - uses: actions/checkout@v6
+        with:
+          repository: kfir-contributes/sqlfluff
+          ref: ae54782f3d601739f96ca805d77b0bcf41f5fe54
+          fetch-depth: 2
+          path: sqlfluff
+          persist-credentials: false
+      - name: Check seven PostgreSQL cases on both revisions
+        run: |
+          git -C sqlfluff switch --detach 6f8fce85eb6109b22cb1886e396abe9c182415bb
+          python -m venv "$RUNNER_TEMP/sql"
+          source "$RUNNER_TEMP/sql/bin/activate"
+          python -m pip install -q -e ./sqlfluff
+          python portfolio/walkthroughs/database_settings.py before
+          git -C sqlfluff switch --detach ae54782f3d601739f96ca805d77b0bcf41f5fe54
+          python portfolio/walkthroughs/database_settings.py after
+      - uses: actions/checkout@v6
+        with:
+          repository: kfir-contributes/mido
+          ref: c1cd9e1af5c45e22f6a38540466d5d03c2450609
+          fetch-depth: 2
+          path: mido
+          persist-credentials: false
+      - name: Verify the original Mido hang and replay 600 shutdowns on the patch
+        run: |
+          git -C mido switch --detach d261ee41db32717fb73dfaa14162159fb6529ef5
+          python -m venv "$RUNNER_TEMP/midi"
+          source "$RUNNER_TEMP/midi/bin/activate"
+          python -m pip install -q -e ./mido
+          if python portfolio/walkthroughs/rtmidi_close.py > original.log 2>&1; then
+            echo "Expected a blocked reader on the original code"
+            exit 1
+          fi
+          grep -F 'TimeoutError: A reader is still blocked' original.log
+          git -C mido switch --detach c1cd9e1af5c45e22f6a38540466d5d03c2450609
+          python portfolio/walkthroughs/rtmidi_close.py
+      - name: Run the whole Mido test suite and lint
+        working-directory: mido
+        run: |
+          source "$RUNNER_TEMP/midi/bin/activate"
+          python -m pip install -q 'pytest~=7.4.0' 'ruff~=0.1.6'
+          python -m pytest -o addopts= --tb=short
+          ruff check .
