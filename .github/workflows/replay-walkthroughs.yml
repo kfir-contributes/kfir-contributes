@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: 4bd31a202c1ea3de355eea120d7016f2e7786665
+          ref: 0270cf3dda572ff3a3aaad9889ea2306828137ff
           path: portfolio
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
@@ -26,9 +26,9 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: kfir-contributes/lark
-          ref: f8fea094cc14c818213cdc54e532c654adc27b85
+          ref: a08f923c1369815f80da590e5dd80d3195ffecd8
           path: lark-review
-          fetch-depth: 6
+          fetch-depth: 9
           persist-credentials: false
       - name: Replay empty expansions and legitimate rule choices on both Lark revisions
         run: python -I -B portfolio/walkthroughs/replay-parses.py lark-review
@@ -227,7 +227,7 @@ jobs:
           dist=../../../turf/packages/turf-line-offset/dist
           node test/replay.mjs turf "$dist/before-1735.mjs" "$dist/index.js"
           node test/replay.mjs polylabel ../../../polylabel/before.mjs ../../../polylabel/polylabel.js
-          echo "4d84a3229352575c66be694df9b4fe89c96a5dc7ca05421e629d9c7559a4b337  dist/index.html" | sha256sum --check
+          echo "5dcde96c6dccac13f390593575f7940ba960c20b48d1f88f5340028f9b6ddf3e  dist/index.html" | sha256sum --check
       - name: Exercise all eleven chapters offline in Chrome
         working-directory: portfolio/walkthroughs/lab
         run: |
@@ -276,7 +276,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: 4bd31a202c1ea3de355eea120d7016f2e7786665
+          ref: 0270cf3dda572ff3a3aaad9889ea2306828137ff
           path: portfolio
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
