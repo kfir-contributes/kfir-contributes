@@ -1,18 +1,16 @@
 # Kfir · Open-source engineering
 
-I investigate bugs in Python, TypeScript and JavaScript libraries. Try changing the start of a path, reversing a comparison or stepping through a database lookup. Each example links the behavior to the code and tests.
+[Leaflet approved a fix for map requests with reversed axes](https://github.com/Leaflet/Leaflet/pull/10691#pullrequestreview-6314788697). [A math.js collaborator added a three-string counterexample to the issue](https://github.com/josdejong/mathjs/issues/3855#issuecomment-7656102236). The examples below show how to reproduce each failure, test a change and check what it still leaves open.
 
-**[Download the eight interactive examples (ZIP)](https://github.com/kfir-contributes/kfir-contributes/archive/c8bb4c9eec64d39684c249c32861ec6b493c0916.zip)** · [Viewer source](https://github.com/kfir-contributes/kfir-contributes/tree/showcase/walkthroughs/lab) · [Quick tour](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/lab/README.md)
+**[Download nine interactive examples (ZIP)](https://github.com/kfir-contributes/kfir-contributes/archive/5b09f48d699a69e4e720bd1a3121e1b038f57a80.zip)** · [Quick tour](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/lab/README.md) · [Source and verification](#verification)
 
 Extract the ZIP and open `index.html` in a browser. It works offline. **Print brief** gives you a one-page summary.
 
-[Linux tests and reproducible build](https://github.com/kfir-contributes/kfir-contributes/actions/runs/49007233170) · [Exact revisions and commands](https://github.com/kfir-contributes/kfir-contributes/blob/dd603dd4a9d6655d864942682b3b5c24f72a601c/.github/workflows/replay-walkthroughs.yml)
-
-[Leaflet PR](https://github.com/Leaflet/Leaflet/pull/10691) · [math.js](#mathjs--a-sorting-cycle-in-three-strings) · [beets](#beets--a-filename-that-never-existed) · [Turf](#turf--the-missing-corner) · [SQLFluff](#sqlfluff--one-statement-or-two) · [Ajv](#ajv--a-missing-field-in-a-union) · [Mido](#mido--closing-a-midi-input) · [Polylabel](#mapbox-polylabel--knowing-when-to-stop-searching)
+[Leaflet PR](https://github.com/Leaflet/Leaflet/pull/10691) · [math.js](#mathjs--a-sorting-cycle-in-three-strings) · [MapLibre](#maplibre--a-40-pixel-miss) · [beets](#beets--a-filename-that-never-existed) · [Turf](#turf--the-missing-corner) · [SQLFluff](#sqlfluff--one-statement-or-two) · [Ajv](#ajv--a-missing-field-in-a-union) · [Mido](#mido--closing-a-midi-input) · [Polylabel](#mapbox-polylabel--knowing-when-to-stop-searching)
 
 ## Leaflet · Getting the right map tile
 
-**Upstream PR under review** · JavaScript · [Patch and browser test](https://github.com/Leaflet/Leaflet/pull/10691/files) · [Reviewer feedback](https://github.com/Leaflet/Leaflet/pull/10691#discussion_r4885918332) · [Revision](https://github.com/Leaflet/Leaflet/pull/10691#discussion_r4894452081)
+**[PR approved, awaiting merge](https://github.com/Leaflet/Leaflet/pull/10691#pullrequestreview-6314788697)** · JavaScript · [Patch and browser test](https://github.com/Leaflet/Leaflet/pull/10691/files) · [Reviewer feedback](https://github.com/Leaflet/Leaflet/pull/10691#discussion_r4885918332) · [Revision](https://github.com/Leaflet/Leaflet/pull/10691#discussion_r4894452081)
 
 A map server can return a valid image of the wrong place. Some coordinate systems list northing before easting. Leaflet recognized that order for one built-in system. The patch lets a custom coordinate system declare its axis order through `yx`, a name suggested during review.
 
@@ -27,6 +25,16 @@ Can every comparison reverse correctly and still produce an impossible ordering?
 [gwhitney updated the issue](https://github.com/josdejong/mathjs/issues/3855#issuecomment-7656102236) to include this failure and confirmed the example will help evaluate a future fix.
 
 A triangle search finds the cycle. Ties need a stronger check. If 0 ties 1 and 1 ties 2, can 2 still outrank 0? A [TypeScript verifier](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/natural-order/audit.md) returns the conflicting inputs in quadratic time and linear space. It agreed with an independent check on **78,732 comparison tables**. [Run the example and trace the conversions](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/natural-order/README.md)
+
+## MapLibre · A 40-pixel miss
+
+**Tested fork patch** · TypeScript · [Issue #6765](https://github.com/maplibre/maplibre-gl-js/issues/6765) · [Camera changes and tests](https://github.com/kfir-contributes/maplibre-gl-js/compare/7f8c5489e12a60171e63d2b6e505aec03a39c355...1b3d7d13080b46d163b77d1c7bf8cd2bfdb46965) · [6,775 tests passed](https://github.com/kfir-contributes/maplibre-gl-js/actions/runs/49011197271)
+
+Open an 80-pixel sidebar while a map is flying to its destination. The camera stops. Let it keep flying and a second problem appears. The map still aims at pixel 256, even though the visible area now runs from 80 to 512. Its center is **pixel 296**.
+
+[![Three flight paths. The original stops early, a partial fix misses by 40 pixels and the patch hits the target.](https://raw.githubusercontent.com/kfir-contributes/kfir-contributes/showcase/walkthroughs/flight.svg)](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/flight-padding.md)
+
+The patch updates the target as the visible area changes. The test varies sidebar width, side and timing. The original reached the requested view **0 out of 70 times**. Keeping the flight alive worked **10 times**, all with zero padding. The patch worked **all 70 times**. [Reproduce all 210 flights in Chrome](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/flight-padding.md)
 
 ## beets · A filename that never existed
 
@@ -80,6 +88,16 @@ When a device closes, a reader waiting on an empty queue needs a wake-up signal.
 Polylabel searches for the largest circle that fits in a polygon. A 32 × 2 rectangle cannot contain a circle with radius greater than 1. Its center already achieves that radius. Checking the bound cut this search from **116,466 probes to 2** at precision 0.001, with the same center and radius.
 
 [See the proof and run twelve comparisons](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/inradius.md) · [Independent geometry checks](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/inradius.mjs)
+
+## Verification
+
+[Linux results for all nine examples](https://github.com/kfir-contributes/kfir-contributes/actions/runs/49013718488) · [Exact revisions and commands](https://github.com/kfir-contributes/kfir-contributes/blob/74dd06dd8848981d4d046eed055c8bb20b3df775/.github/workflows/replay-walkthroughs.yml) · [Viewer source](https://github.com/kfir-contributes/kfir-contributes/tree/8d91fc0d5e620fe76d52a1572fc15c69f3ea9b2e/walkthroughs/lab)
+
+The Linux run rebuilds the offline viewer, checks its SHA-256 digest and tests the examples against the linked code. To verify your copy, hash the extracted `index.html` file.
+
+```text
+905a35b00702b2502fbad8344547023bcb2c984c5b63441dd267b5d2ee7e1b31
+```
 
 <details>
 <summary>Additional regression tests and investigations</summary>
