@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { blockRanks, scanRank } from "../src/rank.ts";
+import { blockRanks, lastRankable, scanRank } from "../src/rank.ts";
 
 test("every six-value sequence agrees with the direct scan at every step", () => {
   const symbols = [null, -2, 0, 5];
@@ -57,4 +57,51 @@ test("a fresh block starts with the previous history and uses the same tie polic
   ]) {
     assert.throws(() => blockRanks([1, 2], ...pair), RangeError);
   }
+});
+
+// Enumerate presence masks, including the replayed prefix and short final
+// blocks. Count each active window directly, independently of the span rule.
+test("the last rankable endpoint agrees with a scan of every small window", () => {
+  let checked = 0;
+  let earlier = 0;
+  let overlapOnly = 0;
+  for (let width = 1; width <= 7; width++) {
+    for (let length = width; length <= 2 * width; length++) {
+      for (let mask = 0; mask < 1 << length; mask++) {
+        const indices = [];
+        const valid = [];
+        for (let end = 0; end < length; end++) {
+          if (!(mask & (1 << end))) continue;
+          indices.push(end);
+          let present = 0;
+          for (let i = Math.max(0, end + 1 - width); i <= end; i++) {
+            present += (mask >> i) & 1;
+          }
+          valid.push(present);
+        }
+        for (let min = 1; min <= width; min++) {
+          const i = valid.findLastIndex((n) => n >= min);
+          const last = indices[i];
+          for (const skip of new Set([min - 1, width - 1])) {
+            const result = lastRankable(indices, width, min, skip);
+            assert.equal(result, last >= skip ? last : null);
+            if (result === null && i >= 0) overlapOnly++;
+            if (result !== null && result !== indices.at(-1)) earlier++;
+            checked++;
+          }
+        }
+      }
+    }
+  }
+  assert.equal(checked, 536034);
+  assert.equal(earlier, 33948);
+  assert.equal(overlapOnly, 6134);
+});
+
+test("an isolated last value must not hide the first result of the new block", () => {
+  // These are zero-based positions relative to the second block.
+  assert.equal(lastRankable([0, 511, 1023], 512, 2, 511), 511);
+  assert.equal(lastRankable([511, 1023], 512, 2, 511), null);
+  assert.equal(lastRankable([0, 510, 1023], 512, 2, 511), null);
+  assert.throws(() => lastRankable([0], 4, 0, 0), RangeError);
 });

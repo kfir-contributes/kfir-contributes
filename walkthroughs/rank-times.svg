@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 325" width="900" height="325" role="img" aria-labelledby="title desc" font-family="system-ui, sans-serif" font-size="18" fill="#142c43">
   <title id="title">Bottleneck rolling ranks for a 4,096-value window</title>
-  <desc id="desc">Median runtime on 32,768 elements in one Linux job. Upper and lower bars show the original scan and the patch on a shared linear scale. Random went from 422.546 to 9.76 milliseconds. Ties went from 389.829 to 7.565 milliseconds. Sorted went from 106.758 to 2.825 milliseconds. Missing went from 285.769 to 7.82 milliseconds.</desc>
+  <desc id="desc">Median runtime on 32,768 elements in one Linux job. Upper and lower bars show the original scan and the patch on a shared linear scale. Random went from 317.029 to 7.388 milliseconds. Ties went from 289.578 to 5.68 milliseconds. Sorted went from 82.652 to 2.092 milliseconds. Missing went from 216.424 to 5.899 milliseconds.</desc>
   <rect width="900" height="325" fill="#f6f9fc" rx="14"/>
   <text x="25" y="36" font-size="23" font-weight="bold">Rolling rank · 32,768 values</text>
   <text x="874" y="35" text-anchor="end">Window 4,096 · lower times are better</text>
@@ -17,41 +17,41 @@
   <g transform="translate(0 109)">
     <text x="25" y="6" font-weight="600">Random</text>
     <rect x="142" y="-12" width="365.00" height="10" rx="2" fill="#994121"/>
-    <rect x="142" y="2" width="8.43" height="10" rx="2" fill="#007264"/>
+    <rect x="142" y="2" width="8.51" height="10" rx="2" fill="#007264"/>
     <g text-anchor="end">
-      <text x="636" y="6" fill="#994121">422.546</text>
-      <text x="752" y="6" fill="#007264">9.760</text>
-      <text x="874" y="6" font-weight="bold">43.3×</text>
+      <text x="636" y="6" fill="#994121">317.029</text>
+      <text x="752" y="6" fill="#007264">7.388</text>
+      <text x="874" y="6" font-weight="bold">42.9×</text>
     </g>
   </g>
   <g transform="translate(0 162)">
     <text x="25" y="6" font-weight="600">Ties</text>
-    <rect x="142" y="-12" width="336.74" height="10" rx="2" fill="#994121"/>
-    <rect x="142" y="2" width="6.53" height="10" rx="2" fill="#007264"/>
+    <rect x="142" y="-12" width="333.40" height="10" rx="2" fill="#994121"/>
+    <rect x="142" y="2" width="6.54" height="10" rx="2" fill="#007264"/>
     <g text-anchor="end">
-      <text x="636" y="6" fill="#994121">389.829</text>
-      <text x="752" y="6" fill="#007264">7.565</text>
-      <text x="874" y="6" font-weight="bold">51.5×</text>
+      <text x="636" y="6" fill="#994121">289.578</text>
+      <text x="752" y="6" fill="#007264">5.680</text>
+      <text x="874" y="6" font-weight="bold">51.0×</text>
     </g>
   </g>
   <g transform="translate(0 215)">
     <text x="25" y="6" font-weight="600">Sorted</text>
-    <rect x="142" y="-12" width="92.22" height="10" rx="2" fill="#994121"/>
-    <rect x="142" y="2" width="2.44" height="10" rx="2" fill="#007264"/>
+    <rect x="142" y="-12" width="95.16" height="10" rx="2" fill="#994121"/>
+    <rect x="142" y="2" width="2.41" height="10" rx="2" fill="#007264"/>
     <g text-anchor="end">
-      <text x="636" y="6" fill="#994121">106.758</text>
-      <text x="752" y="6" fill="#007264">2.825</text>
-      <text x="874" y="6" font-weight="bold">37.8×</text>
+      <text x="636" y="6" fill="#994121">82.652</text>
+      <text x="752" y="6" fill="#007264">2.092</text>
+      <text x="874" y="6" font-weight="bold">39.5×</text>
     </g>
   </g>
   <g transform="translate(0 268)">
     <text x="25" y="6" font-weight="600">Missing</text>
-    <rect x="142" y="-12" width="246.85" height="10" rx="2" fill="#994121"/>
-    <rect x="142" y="2" width="6.76" height="10" rx="2" fill="#007264"/>
+    <rect x="142" y="-12" width="249.17" height="10" rx="2" fill="#994121"/>
+    <rect x="142" y="2" width="6.79" height="10" rx="2" fill="#007264"/>
     <g text-anchor="end">
-      <text x="636" y="6" fill="#994121">285.769</text>
-      <text x="752" y="6" fill="#007264">7.820</text>
-      <text x="874" y="6" font-weight="bold">36.5×</text>
+      <text x="636" y="6" fill="#994121">216.424</text>
+      <text x="752" y="6" fill="#007264">5.899</text>
+      <text x="874" y="6" font-weight="bold">36.7×</text>
     </g>
   </g>
   <text x="25" y="309" font-size="15.5" fill="#405a71">Same arrays and Linux runner · Python 3.12 · NumPy 2.5.3 · minimum 2,048 valid values</text>

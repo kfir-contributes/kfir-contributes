@@ -23,6 +23,35 @@ export function scanRank(
   return previous ? balance / previous : 0;
 }
 
+function checkWindow(width: number, minimum: number) {
+  if (
+    !Number.isInteger(width) ||
+    !Number.isInteger(minimum) ||
+    minimum < 1 ||
+    minimum > width
+  ) {
+    throw new RangeError("Expected 1 <= minimum <= width");
+  }
+}
+
+// In arrival order the nearest minimum - 1 earlier observations make
+// the shortest possible interval ending at each candidate. The prefix
+// before skip rebuilds the window but cannot produce new output.
+export function lastRankable(
+  positions: readonly number[],
+  width: number,
+  minimum: number,
+  skip: number,
+): number | null {
+  checkWindow(width, minimum);
+  for (let i = positions.length - 1; i >= minimum - 1; i--) {
+    const last = positions[i];
+    if (last < skip) break;
+    if (last - positions[i + 1 - minimum] < width) return last;
+  }
+  return null;
+}
+
 export interface RankStep {
   score: Value;
   prior: number;
@@ -51,14 +80,7 @@ function frequencies(values: readonly Value[]) {
 }
 
 export function blockRanks(values: readonly Value[], width: number, minimum: number) {
-  if (
-    !Number.isInteger(width) ||
-    !Number.isInteger(minimum) ||
-    minimum < 1 ||
-    minimum > width
-  ) {
-    throw new RangeError("Expected 1 <= minimum <= width");
-  }
+  checkWindow(width, minimum);
   const result: RankStep[] = [];
   while (result.length < values.length) {
     const blockStart = Math.max(0, result.length + 1 - width);

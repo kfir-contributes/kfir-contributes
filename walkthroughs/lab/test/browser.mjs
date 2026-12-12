@@ -106,6 +106,68 @@ try {
   await page.locator("#rank-data").selectOption({ value: "3" });
   assert.equal(await page.locator(".rank-times progress").count(), 3);
   await roundTrip("ranks?view=1&data=3&size=5");
+  await page.getByRole("button", { name: "Missing data" }).click();
+  const decision = () => page.locator("#readout b").innerText();
+  const cell = (n) => page.locator(".rank-gaps button").nth(n - 1);
+  assert.equal(await decision(), "Sort the block");
+  assert.equal(await page.locator(".rank-gaps .ranked small").innerText(), "4");
+  assert.match(await page.locator("#readout").innerText(), /only the final value/);
+  for (const width of [1360, 960, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    const overflow = await page.evaluate(() => {
+      const stage = document.getElementById("stage");
+      return Math.max(
+        document.documentElement.scrollWidth - innerWidth,
+        stage.scrollWidth - stage.clientWidth,
+      );
+    });
+    assert.ok(overflow <= 1, "Missing data at " + width);
+  }
+  await cell(1).click();
+  assert.equal(await decision(), "Skip the sort");
+  assert.equal(await cell(1).getAttribute("aria-pressed"), "false");
+  assert.ok(await cell(1).evaluate((button) => button === document.activeElement));
+  await roundTrip("ranks?view=2&mask=136&need=1");
+  await cell(1).press("Space");
+  assert.equal(await decision(), "Sort the block");
+  await page.locator("#gap-min").selectOption({ label: "3" });
+  assert.equal(await decision(), "Skip the sort");
+  await cell(3).click();
+  assert.equal(await decision(), "Sort the block");
+  await roundTrip("ranks?view=2&mask=141&need=2");
+  await page.locator("#gap-reset").click();
+  await roundTrip("ranks?view=2&mask=137&need=1");
+  // Iterate the eight toggles in Gray-code order, changing one value
+  // per step. Compare the caption's span test to the scan shown in each cell.
+  const gapStates = await page.evaluate(() => {
+    const minimum = document.getElementById("gap-min");
+    const gaps = () => Array.from(document.querySelectorAll(".rank-gaps button"));
+    let seen = 0;
+    for (const choice of minimum.options) {
+      minimum.value = choice.value;
+      minimum.dispatchEvent(new Event("change"));
+      const start = Number(new URLSearchParams(location.hash.split("?")[1]).get("mask"));
+      for (let i = 0; i < 256; i++) {
+        if (i) gaps()[Math.log2(i & -i)].click();
+        const mask = start ^ i ^ (i >> 1);
+        const query = new URLSearchParams(location.hash.split("?")[1]);
+        if (Number(query.get("mask")) !== mask || query.get("need") !== choice.value)
+          throw new Error("State mismatch at " + location.hash);
+        const hits = document.querySelectorAll(".rank-gaps .ranked small");
+        const last = hits[hits.length - 1];
+        const title = document.querySelector("#readout b").textContent;
+        const note = document.querySelector("#readout span").textContent;
+        if (title !== (last ? "Sort the block" : "Skip the sort"))
+          throw new Error("Wrong decision at " + location.hash);
+        if (last && !note.startsWith("Position " + last.textContent + " qualifies"))
+          throw new Error("Wrong witness at " + location.hash);
+        seen++;
+      }
+    }
+    return seen;
+  });
+  assert.equal(gapStates, 1024);
+  await page.setViewportSize({ width: 1200, height: 900 });
 
   await chapter("lark");
   const countOutputs = () => page.locator(".parse-counts output").allTextContents();
@@ -327,7 +389,7 @@ try {
   await page.waitForFunction(() => location.hash === "#math");
   assert.deepEqual(errors, []);
   console.log(
-    "Eleven chapters, 70 flights, 27 sign tables and 55 responsive views verified offline.",
+    "Eleven chapters, 70 flights, 27 sign tables, 1,024 gap patterns and 60 responsive views verified offline.",
   );
 } finally {
   await browser.close();

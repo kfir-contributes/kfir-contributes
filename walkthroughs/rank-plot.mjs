@@ -10,21 +10,46 @@ assert.deepEqual(data.columns, ["parent", "candidate", "pandas rank"]);
 assert.deepEqual(data.widths, [32, 128, 256, 512, 1024, 4096]);
 assert.equal(data.values, 32768);
 assert.equal(data.unit, "ms");
-const lines = flag === "--verify-log" ? readFileSync(0, "utf8").split(/\r?\n/) : [];
+const log = flag === "--verify-log"
+  ? readFileSync(0, "utf8").split(/\r?\n/).map((line) =>
+      line.replace(/^\S+Z\s+/, "").trim().split(/\s+/),
+    )
+  : [];
+
+// Match whole columns. The sparse stress test also has an all_missing
+// row with the same array length and window as the missing benchmark.
+function checkTimings(key, times) {
+  assert.equal(times.length, 3);
+  assert.ok(times.every((t) => Number.isFinite(t) && t > 0));
+  if (flag !== "--verify-log") return;
+  const matches = log.filter((row) => key.every((part, i) => String(part) === row[i]));
+  assert.equal(matches.length, 1, key.join(" "));
+  const numbers = matches[0].slice(key.length, key.length + 3).map(Number);
+  assert.deepEqual(numbers, times, key.join(" "));
+}
+
 for (const { label, rows } of data.series) {
   assert.equal(rows.length, data.widths.length);
   for (const [i, times] of rows.entries()) {
-    assert.equal(times.length, 3);
-    assert.ok(times.every((t) => Number.isFinite(t) && t > 0));
-    if (flag !== "--verify-log") continue;
-    const prefix = [label.toLowerCase(), data.values, data.widths[i], ""].join(" ");
-    const matches = lines.filter((line) => line.includes(prefix));
-    assert.equal(matches.length, 1, prefix);
-    const timings = matches[0].split(prefix)[1].trim().split(/\s+/).slice(0, 3);
-    assert.deepEqual(timings.map(Number), times, prefix);
+    checkTimings([label.toLowerCase(), data.values, data.widths[i]], times);
   }
 }
-if (flag === "--verify-log") console.log("Matched all 72 median times to the Linux job.");
+
+const limits = new URL("./lab/data/rank-limits.csv", import.meta.url);
+const [header, ...cases] = readFileSync(limits, "utf8").trim().split(/\r?\n/);
+assert.equal(header, "workload,n,window,min_count,eligible,scan_ms,blocks_ms,checked_ms");
+assert.equal(cases.length, 23);
+const seen = new Set();
+for (const row of cases) {
+  const [name, ...values] = row.split(",");
+  const [n, width, minimum, eligible, ...times] = values.map(Number);
+  assert.ok(n >= width && width >= minimum && minimum > 0);
+  assert.ok(Number.isInteger(eligible) && eligible >= 0 && eligible <= n - minimum + 1);
+  seen.add([name, n, width, minimum].join());
+  checkTimings([name, n, width, minimum, eligible], times);
+}
+assert.equal(seen.size, cases.length);
+if (flag === "--verify-log") console.log("Matched all 141 median times to the Linux job.");
 
 const scan = "#994121";
 const patch = "#007264";

@@ -1,10 +1,10 @@
 # Bottleneck · Reusing a moving window
 
-**[Tested fork patch](https://github.com/kfir-contributes/bottleneck/compare/e369acbfaeb3bf4c84864a8613f7b1271fb39b74...bfaab7e6f050cfb3e19461503b96b904300e24a4)** · [Issue #466](https://github.com/pydata/bottleneck/issues/466) · [Measurements and safety checks](https://github.com/kfir-contributes/bottleneck/actions/runs/49024964486) · [34 project checks passed](https://github.com/kfir-contributes/bottleneck/actions/runs/49025342247)
+**[Tested fork patch](https://github.com/kfir-contributes/bottleneck/compare/e369acbfaeb3bf4c84864a8613f7b1271fb39b74...83525909d6e4233044c7f4242e32fe97593d07e4)** · [Issue #466](https://github.com/pydata/bottleneck/issues/466) · [Measurements and safety checks](https://github.com/kfir-contributes/bottleneck/actions/runs/49038880886) · [34 project checks passed](https://github.com/kfir-contributes/bottleneck/actions/runs/49039483020)
 
 A rolling rank answers a small question. Where does the newest value fall among the last *w* observations? The [original implementation](https://github.com/pydata/bottleneck/blob/e369acbfaeb3bf4c84864a8613f7b1271fb39b74/bottleneck/src/move_template.c#L641-L748) can make 4,095 comparisons to answer it, then repeat almost the same work one position later.
 
-![A 4,096-value window on a Linux runner. In the four input families, the original takes 107 to 423 milliseconds and the patch takes 2.8 to 9.8 milliseconds.](rank-times.svg)
+![A 4,096-value window on a Linux runner. In the four input families, the original takes 83 to 317 milliseconds and the patch takes 2.1 to 7.4 milliseconds.](rank-times.svg)
 
 ## A tie that exercises both counts
 
@@ -28,39 +28,64 @@ These are median milliseconds on **one** Ubuntu runner for 32,768 random float64
 
 | Window | Original | Patch | pandas |
 | ---: | ---: | ---: | ---: |
-| 32 | 4.161 | 4.076 | 9.068 |
-| 128 | 14.546 | 14.414 | 11.860 |
-| 256 | 19.458 | 20.159 | 13.025 |
-| 512 | 36.995 | 8.511 | 14.357 |
-| 1,024 | 89.568 | 9.149 | 16.047 |
-| 4,096 | 422.546 | 9.760 | 19.392 |
+| 32 | 3.162 | 3.105 | 6.746 |
+| 128 | 8.483 | 8.753 | 8.517 |
+| 256 | 14.409 | 15.307 | 9.246 |
+| 512 | 28.216 | 6.432 | 10.208 |
+| 1,024 | 66.471 | 6.895 | 11.356 |
+| 4,096 | 317.029 | 7.388 | 13.685 |
 
-The scan stays in use below 512 positions, for fewer than 129 potentially eligible outputs, or when scratch allocation fails. Its setup cost is tiny. With a full-width window and the default minimum there is only one output to rank. That control took **0.068 ms** before and **0.076 ms** after on the same job. The large speedups here apply to repeated work on wide windows. Timings change with hardware, data and compiler.
+The scan stays in use below 512 positions, for fewer than 129 potentially eligible outputs, or when scratch allocation fails. With the default minimum and a window spanning the entire input there is only one output to rank. That control took **0.054 ms** both ways, rounded to three decimals. At width 256 the unchanged scan measured slightly slower on this run. Hardware, compiler and timing noise matter.
 
-The [saved data](lab/data/rank-times.json) also covers repeated int64 values, sorted float64 input and float32 input with every fifth value missing. The [chart generator](rank-plot.mjs) checks all 72 medians against the job log when it is available.
+The [saved data](lab/data/rank-times.json) also covers repeated int64 values, sorted float64 input and float32 input with every fifth value missing. A [second experiment](lab/data/rank-limits.csv) varies the number of possible outputs and the placement of gaps. The [chart generator](rank-plot.mjs) checks all 141 median times against the job log while it is available.
+
+## When a block needs no sorting
+
+One missing value can invalidate thousands of rankings. For a window of 4,096 and a minimum of 4,096, insert a gap at index zero and every 4,096 positions thereafter. Every full window contains a gap. Move those gaps just one position farther apart and seven windows in this array now qualify.
+
+Before sorting, the non-missing positions are still in arrival order. For any proposed endpoint, look back to the nearest group of `min_count` observations ending there. They fit exactly when **last position − first position < window width**. If the closest group is too wide, using an older observation can only stretch it. Check each earlier endpoint until one qualifies or only the overlap remains. In the latter case, write missing results and skip the sort.
+
+| Input, 32,768 values | Minimum | Ranks produced | Scan (ms) | Blocks (ms) | Blocks with check (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| No gaps | 4,096 | 28,673 | 301.548 | 7.347 | 7.306 |
+| Gap every 4,096 | 4,096 | 0 | 301.030 | 7.040 | 0.057 |
+| Gap every 4,097 | 4,096 | 7 | 300.994 | 7.069 | 7.045 |
+| Every other value missing | 2,048 | 14,337 | 90.477 | 3.432 | 3.425 |
+| Every other value missing | 2,049 | 0 | 90.737 | 3.349 | 0.044 |
+| All missing | 4,096 | 0 | 0.016 | 0.063 | 0.032 |
+
+The columns compare the [original scan](https://github.com/pydata/bottleneck/tree/e369acbfaeb3bf4c84864a8613f7b1271fb39b74), the [first block implementation](https://github.com/kfir-contributes/bottleneck/commit/bfaab7e6f050cfb3e19461503b96b904300e24a4) and the [added check](https://github.com/kfir-contributes/bottleneck/commit/83525909d6e4233044c7f4242e32fe97593d07e4). Each column gives a median of six rotated samples. Fast calls ran in batches. The original still wins when **all** entries are missing because no observation starts a scan. A single qualifying output can still require sorting an entire block.
+
+**Try the counterexample.** In the [interactive example](lab/README.md), choose Bottleneck and **Missing data**. Positions 1, 4 and 8 contain values. A width of four and minimum of two allow positions 1 and 4 to share a window. Positions 4 and 8 are one place too far apart. Looking only at the final pair would throw away the answer at position 4. Remove position 1 and skipping becomes correct.
+
+The [independent check](https://github.com/kfir-contributes/bottleneck/blob/4fc8633c48af84673a59048b11e152259940551c/.github/rank_limits.py) tried 536,034 combinations at widths one through seven. In 33,948 cases the last observation failed but an earlier one qualified. In another 6,134 only a position already processed in the overlap qualified. The [native regression](https://github.com/kfir-contributes/bottleneck/blob/83525909d6e4233044c7f4242e32fe97593d07e4/bottleneck/tests/move_test.py#L274-L283) checks the first case at width 512 in both floating types.
 
 ## What could break
 
-- **Incorrect results after a block boundary.** The [crossing test](https://github.com/kfir-contributes/bottleneck/blob/7bd7bc2603e53044b43e7ac136f6da167602aaf2/.github/rank_windows.py) enumerates 4,096 ways for three observations to leave as three enter. It uses both infinities, zero and a missing value. Two floating types, three result positions and four minimum counts give 98,304 independent checks.
-- **Changes hidden by approximate comparisons.** The [paired test](https://github.com/kfir-contributes/bottleneck/blob/7bd7bc2603e53044b43e7ac136f6da167602aaf2/.github/rank_profile.py) required exact dtype and element equality with the original C extension across 720 arrays and 3,623,724 outputs, including reversed strides and windows on either side of the dispatch thresholds.
-- **Native memory or arithmetic errors.** The [instrumented job](https://github.com/kfir-contributes/bottleneck/actions/runs/49024964486/job/150795231708) passed the boundary checks and 12 rank tests with AddressSanitizer and UndefinedBehaviorSanitizer. Leak detection was off. The ordinary [Linux job](https://github.com/kfir-contributes/bottleneck/actions/runs/49024964486/job/150795232040) passed 217 tests with one expected failure in the project’s deliberate retention probe.
+- **Incorrect results after a block boundary.** The [crossing test](https://github.com/kfir-contributes/bottleneck/blob/4fc8633c48af84673a59048b11e152259940551c/.github/rank_windows.py) enumerates 4,096 ways for three observations to leave as three enter. It uses both infinities, zero and a missing value. Two floating types, three result positions and four minimum counts give 98,304 independent checks.
+- **Changes hidden by approximate comparisons.** The [paired test](https://github.com/kfir-contributes/bottleneck/blob/4fc8633c48af84673a59048b11e152259940551c/.github/rank_profile.py) required matching data types and values with the original C extension across 720 arrays and 3,623,724 outputs, including reversed strides and windows on either side of the dispatch thresholds.
+- **Counts too large for a float.** The result can change when the scan loses precision. In a separate float32 window of 8,388,609 elements, the newest value is the unique maximum. The old code adds a tie count of one to 16,777,216 in float32, which rounds away that unit. It returns 0.9999998808. The tree keeps integer counts, giving exactly 1. The test also checks the next 128 results against a closed-form answer.
+- **Native memory or arithmetic errors.** The [instrumented job](https://github.com/kfir-contributes/bottleneck/actions/runs/49038880886/job/150840239092) passed the boundary checks and 14 rank tests with AddressSanitizer and UndefinedBehaviorSanitizer. Leak detection was off. The ordinary [Linux job](https://github.com/kfir-contributes/bottleneck/actions/runs/49038880886/job/150840239255) passed 219 tests with one expected failure in the project’s deliberate retention probe.
 
 ## Reproduce the comparison
 
-Use Linux, Git, Python 3.12 and `uv`. The [measurement revision](https://github.com/kfir-contributes/bottleneck/blob/7bd7bc2603e53044b43e7ac136f6da167602aaf2/.github/workflows/ci.yml) contains the three files from the [feature branch](https://github.com/kfir-contributes/bottleneck/commit/bfaab7e6f050cfb3e19461503b96b904300e24a4) plus the benchmark harness. The commands below use a new temporary directory. The full workflow also runs the installed package tests and a separate instrumented build.
+Use Linux, Git, Python 3.12 and `uv`. The [measurement revision](https://github.com/kfir-contributes/bottleneck/blob/4fc8633c48af84673a59048b11e152259940551c/.github/workflows/ci.yml) contains the three files from the [feature branch](https://github.com/kfir-contributes/bottleneck/compare/e369acbfaeb3bf4c84864a8613f7b1271fb39b74...83525909d6e4233044c7f4242e32fe97593d07e4) plus the benchmark harness. The commands below use a new temporary directory. The full workflow also runs the installed package tests and a separate instrumented build.
 
 ```sh
 work=$(mktemp -d)
 git clone https://github.com/kfir-contributes/bottleneck.git "$work/run"
 cd "$work/run"
-git switch --detach 7bd7bc2603e53044b43e7ac136f6da167602aaf2
-git diff --exit-code bfaab7e6f050cfb3e19461503b96b904300e24a4 HEAD -- bottleneck asv_bench
-mkdir "$work/upstream"
+git switch --detach 4fc8633c48af84673a59048b11e152259940551c
+git diff --exit-code 83525909d6e4233044c7f4242e32fe97593d07e4 HEAD -- bottleneck asv_bench
+mkdir "$work/upstream" "$work/blocks"
+git archive bfaab7e6f050cfb3e19461503b96b904300e24a4 | tar -x -C "$work/blocks"
 git archive e369acbfaeb3bf4c84864a8613f7b1271fb39b74 | tar -x -C "$work/upstream"
 uv sync --python 3.12 --frozen --no-editable --group test
 uv pip install pandas==3.1.2
 uv pip install --target "$work/before" --no-deps "$work/upstream"
+uv pip install --target "$work/prior" --no-deps "$work/blocks"
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+.venv/bin/python -I -B .github/rank_limits.py "$work/before" "$work/prior"
 .venv/bin/python -I -B .github/rank_windows.py
 .venv/bin/python -I -B .github/rank_profile.py "$work/before"
 ```
@@ -68,5 +93,5 @@ export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 From the root of this portfolio, `node walkthroughs/rank-plot.mjs` checks the drawing against the saved data. To verify those data against the original job while GitHub retains the log, use an authenticated GitHub CLI and Node.js 24.
 
 ```sh
-gh api repos/kfir-contributes/bottleneck/actions/jobs/150795232040/logs | node walkthroughs/rank-plot.mjs --verify-log
+gh api repos/kfir-contributes/bottleneck/actions/jobs/150840239255/logs | node walkthroughs/rank-plot.mjs --verify-log
 ```
