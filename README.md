@@ -2,7 +2,7 @@
 
 [Leaflet merged a fix for map requests with reversed axes](https://github.com/Leaflet/Leaflet/pull/10691). [A math.js collaborator added a three-string counterexample to the issue](https://github.com/josdejong/mathjs/issues/3855#issuecomment-7656102236). The examples below show how to reproduce each failure, test a change and check what it still leaves open.
 
-**[Download nine interactive examples (ZIP)](https://github.com/kfir-contributes/kfir-contributes/archive/5b09f48d699a69e4e720bd1a3121e1b038f57a80.zip)** · [Quick tour](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/lab/README.md) · [Source and verification](#verification)
+**[Download nine interactive examples (ZIP)](https://github.com/kfir-contributes/kfir-contributes/archive/6c899007d0060775879dac22ba42a28ba81be92b.zip)** · [Quick tour](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/lab/README.md) · [Source and verification](#verification)
 
 Extract the ZIP and open `index.html` in a browser. It works offline. **Print brief** gives you a one-page summary.
 
@@ -91,12 +91,12 @@ Polylabel searches for the largest circle that fits in a polygon. A 32 × 2 rect
 
 ## Verification
 
-[Linux results for all nine examples](https://github.com/kfir-contributes/kfir-contributes/actions/runs/49013718488) · [Exact revisions and commands](https://github.com/kfir-contributes/kfir-contributes/blob/74dd06dd8848981d4d046eed055c8bb20b3df775/.github/workflows/replay-walkthroughs.yml) · [Viewer source](https://github.com/kfir-contributes/kfir-contributes/tree/8d91fc0d5e620fe76d52a1572fc15c69f3ea9b2e/walkthroughs/lab)
+[Linux results for all nine examples](https://github.com/kfir-contributes/kfir-contributes/actions/runs/49015168311) · [Exact revisions and commands](https://github.com/kfir-contributes/kfir-contributes/blob/8f0f3d08db43cdef583db16b01fd3e9edd063be3/.github/workflows/replay-walkthroughs.yml) · [Viewer source](https://github.com/kfir-contributes/kfir-contributes/tree/1d1a08f1c081f85f81af328640b9fbd1004effe7/walkthroughs/lab)
 
 The Linux run rebuilds the offline viewer, checks its SHA-256 digest and tests the examples against the linked code. To verify your copy, hash the extracted `index.html` file.
 
 ```text
-905a35b00702b2502fbad8344547023bcb2c984c5b63441dd267b5d2ee7e1b31
+6e833872a35828b1ea2e37a2de70effbabbacde92c8868648e3c4a5fc0471657
 ```
 
 <details>
