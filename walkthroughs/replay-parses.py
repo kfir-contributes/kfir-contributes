@@ -10,9 +10,9 @@ from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
 ORIGINAL = "70bc2f773a047b2212e5af45771e9852b07e73f3"
-PATCH = "528cb38769dc6283b5275d038e03b283250ac12a"
-CHECKS = "f8fea094cc14c818213cdc54e532c654adc27b85"
-DIGEST = "0972d0324f1852cd97ebae506a95bb9b95f488cdd340db0ce97b6777eff591aa"
+PATCH = "14b126b71099959fdf9abbb1853bb470d97d5979"
+CHECKS = "a08f923c1369815f80da590e5dd80d3195ffecd8"
+DIGEST = "9fe06d398113b9e68c3d7f98498bd8da6eb3eeb21685eee0d68423880f7818d0"
 DATA = Path(__file__).with_name("lab") / "data" / "parse-counts.json"
 
 
@@ -29,11 +29,12 @@ def main():
 
     # Each process imports a single library revision, including its package data.
     # Extract only the library. No installed copy or Git branch switch is needed.
-    assert git(args.repo, "rev-parse", PATCH + "~2").decode().strip() == ORIGINAL
+    assert git(args.repo, "rev-parse", PATCH + "~5").decode().strip() == ORIGINAL
     code = git(args.repo, "show", CHECKS + ":.github/check_repetitions.py")
     assert hashlib.sha256(code).hexdigest() == DIGEST
     rows = json.loads(DATA.read_text(encoding="utf-8"))
     assert len(rows) == 8
+    digests = []
     with TemporaryDirectory() as tmp:
         check = Path(tmp) / "check_repetitions.py"
         check.write_bytes(code)
@@ -59,8 +60,17 @@ def main():
             assert "Control errors: 0 of 3810" in output
             expected = 10287 if label == "before" else 13716
             assert f"Count agreement: {expected}/13716" in output
+            assert "LALR: 400/480 configurations compiled, 48400 input outcomes" in output
+            matches = re.findall(r"^LALR rules and outcomes: ([0-9a-f]{64})$", output, re.M)
+            assert len(matches) == 1
+            digests.append(matches[0])
             if label == "after":
                 assert "Tree, position and rejection comparisons passed: 4800" in output
+                assert "Shared-prefix comparisons passed: 3630" in output
+                assert "Required-suffix comparisons passed: 1815" in output
+                assert "Reconstruction round trips passed: 16" in output
+    assert len(digests) == 2 and digests[0] == digests[1]
+    print("The two LALR runs matched on generated rules and 48,400 input outcomes.")
     print("All 48 saved values match Lark on the two pinned revisions.")
 
 
