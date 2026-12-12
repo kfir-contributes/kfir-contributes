@@ -6,9 +6,9 @@ I investigate bugs in Python, TypeScript and JavaScript libraries. Try changing 
 
 Extract the ZIP and open `index.html` in a browser. It works offline. **Print brief** gives you a one-page summary.
 
-[Linux tests and reproducible build](https://github.com/kfir-contributes/kfir-contributes/actions/runs/49004681025) · [Exact revisions and commands](https://github.com/kfir-contributes/kfir-contributes/blob/20e77e8c31b66af2fe73fb990f06aed14f646ba3/.github/workflows/replay-walkthroughs.yml)
+[Linux tests and reproducible build](https://github.com/kfir-contributes/kfir-contributes/actions/runs/49007233170) · [Exact revisions and commands](https://github.com/kfir-contributes/kfir-contributes/blob/dd603dd4a9d6655d864942682b3b5c24f72a601c/.github/workflows/replay-walkthroughs.yml)
 
-[Leaflet PR](https://github.com/Leaflet/Leaflet/pull/10691) · [math.js](#mathjs--a-sorting-cycle-in-three-strings) · [Turf](#turf--the-missing-corner) · [SQLFluff](#sqlfluff--one-statement-or-two) · [beets](#beets--when-a-track-changes-albums) · [Ajv](#ajv--a-missing-field-in-a-union) · [Mido](#mido--closing-a-midi-input) · [Polylabel](#mapbox-polylabel--knowing-when-to-stop-searching)
+[Leaflet PR](https://github.com/Leaflet/Leaflet/pull/10691) · [math.js](#mathjs--a-sorting-cycle-in-three-strings) · [beets](#beets--a-filename-that-never-existed) · [Turf](#turf--the-missing-corner) · [SQLFluff](#sqlfluff--one-statement-or-two) · [Ajv](#ajv--a-missing-field-in-a-union) · [Mido](#mido--closing-a-midi-input) · [Polylabel](#mapbox-polylabel--knowing-when-to-stop-searching)
 
 ## Leaflet · Getting the right map tile
 
@@ -27,6 +27,19 @@ Can every comparison reverse correctly and still produce an impossible ordering?
 [gwhitney updated the issue](https://github.com/josdejong/mathjs/issues/3855#issuecomment-7656102236) to include this failure and confirmed the example will help evaluate a future fix.
 
 A triangle search finds the cycle. Ties need a stronger check. If 0 ties 1 and 1 ties 2, can 2 still outrank 0? A [TypeScript verifier](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/natural-order/audit.md) returns the conflicting inputs in quadratic time and linear space. It agreed with an independent check on **78,732 comparison tables**. [Run the example and trace the conversions](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/natural-order/README.md)
+
+## beets · A filename that never existed
+
+**Tested fork patch** · Python · [Issue #4944](https://github.com/beetbox/beets/issues/4944) · [Combined changes and tests](https://github.com/kfir-contributes/beets/compare/53172a1e2ba1b4d9d038b5dc47cbbc7a947af0d7...a3d1085a9b23d3397c0c06972213f99186ba1a65) · [Full suite](https://github.com/kfir-contributes/beets/actions/runs/49006702311)
+
+One thread removes an album while another builds a filename. The destination should be `Band/Group/Song.flac` before removal or `Local/Track/Song.flac` afterward. The first patch stopped the crash, but a writer could still leave the reader with **`Band/Track/Song.flac`**.
+
+| Checks passed | Original | First patch | Revised patch |
+| --- | ---: | ---: | ---: |
+| [Changes between operations](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/album-cache.md) | 62 / 1,010 | 1,010 / 1,010 | 1,010 / 1,010 |
+| [Changes during filename generation](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/album-paths.md) | 12 / 48 | 24 / 48 | 48 / 48 |
+
+The revision keeps one album for each path. A later lookup replaces a stale object, so a second filename can see an edit while the first finishes with its original values. The [two-connection test](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/album_paths.py) controls when the writer commits. The [query counter](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/album_cache.py) confirms 200 unchanged reads still need no extra queries.
 
 ## Turf · The missing corner
 
@@ -47,14 +60,6 @@ SQLFluff rejected a valid PostgreSQL list of schemas at the first comma. A secon
 The patch reuses the existing list grammar and keeps the setting attached to its database. On **330 generated inputs**, the original code matched PostgreSQL’s parser on 34. The patch matched all 330 on statement boundaries, scope, assignment kind, parameter and ordered values.
 
 [Seven worked examples](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/database-settings.md) · [PostgreSQL comparison](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/postgres_reference.py) · [Python suite](https://github.com/kfir-contributes/sqlfluff/actions/runs/48981137456) · [Rust-enabled suite](https://github.com/kfir-contributes/sqlfluff/actions/runs/48982644468)
-
-## beets · When a track changes albums
-
-**Tested fork patch** · Python · [Issue #4944](https://github.com/beetbox/beets/issues/4944) · [Code and tests](https://github.com/kfir-contributes/beets/commit/df2a5a2e3f2666ba38c9197323fa4e45c4bb52ed) · [Full suite](https://github.com/kfir-contributes/beets/actions/runs/48998952053)
-
-A song can have the right album ID and still show the previous album’s metadata. Reloading the track bypassed the code that clears its cache. The fix checks the album ID and handles deletion during a lookup.
-
-A [small reference model](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/album_cache.py) compared two copies of a track through **1,010 operation sequences**. The patch matched every sequence. After the first lookup, 200 unchanged reads needed no further database queries. [Run the comparison](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/album-cache.md)
 
 ## Ajv · A missing field in a union
 
