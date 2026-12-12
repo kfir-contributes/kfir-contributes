@@ -9,21 +9,21 @@ permissions:
 jobs:
   replay:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 18
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: d4b69c47c07656611a21ca99bba11c1a24daf3d6
+          ref: 5a844b8a4ff1bb8d5a769762dc9eb00dd2ae7ee5
           path: portfolio
           persist-credentials: false
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '24'
           package-manager-cache: false
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.12'
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: kfir-contributes/Leaflet
           ref: 3e7d04b2f1c7592fe9b66bbf8768f94a43c39ea9
@@ -41,7 +41,7 @@ jobs:
           grep -F 'AssertionError' before.log
           git -C leaflet switch --detach 3e7d04b2f1c7592fe9b66bbf8768f94a43c39ea9
           node portfolio/walkthroughs/wms.mjs leaflet
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: kfir-contributes/sqlfluff
           ref: ae54782f3d601739f96ca805d77b0bcf41f5fe54
@@ -57,7 +57,7 @@ jobs:
           python portfolio/walkthroughs/database_settings.py before
           git -C sqlfluff switch --detach ae54782f3d601739f96ca805d77b0bcf41f5fe54
           python portfolio/walkthroughs/database_settings.py after
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: kfir-contributes/mido
           ref: c1cd9e1af5c45e22f6a38540466d5d03c2450609
@@ -89,3 +89,46 @@ jobs:
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
           npm test
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: kfir-contributes/polylabel
+          ref: 566e1e556031ababb35e922437e4c70c4660e57e
+          fetch-depth: 2
+          path: polylabel
+          persist-credentials: false
+      - name: Check four analytic solutions at three precisions and replay the circles
+        working-directory: polylabel
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm test
+          git show c42103e00ff06eda287d25a0980541bb107571d9:polylabel.js > before.mjs
+          node ../portfolio/walkthroughs/inradius.mjs before.mjs polylabel.js
+          if node ../portfolio/walkthroughs/inradius.mjs before.mjs before.mjs > unchanged.log 2>&1; then
+            echo "Expected the comparison to reject the unoptimized version."
+            exit 1
+          fi
+          grep -F '834 !== 2' unchanged.log
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: kfir-contributes/turf
+          ref: 016eed564eba8c9f10b576472689b97906f09da2
+          fetch-depth: 2
+          path: turf
+          persist-credentials: false
+      - name: Rebuild the two Turf versions and compare the offset diagram
+        working-directory: turf
+        env:
+          PNPM_CONFIG_WORKSPACE_CONCURRENCY: "2"
+          PNPM_CONFIG_CHILD_CONCURRENCY: "2"
+          HUSKY: "0"
+        run: |
+          npm install --global --ignore-scripts --no-audit --no-fund pnpm@12.25.1
+          git switch --detach a7d3727b49d8cdb9d0ad87fb66dcab6f66abfa12
+          pnpm --filter '@turf/line-offset...' install --frozen-lockfile
+          pnpm --filter @turf/line-offset build
+          dist=packages/turf-line-offset/dist
+          cp "$dist/index.js" "$dist/before-1735.mjs"
+          git switch --detach 016eed564eba8c9f10b576472689b97906f09da2
+          pnpm --filter @turf/line-offset build
+          pnpm --filter @turf/line-offset test
+          node ../portfolio/walkthroughs/offset.mjs "$dist/before-1735.mjs" "$dist/index.js"
