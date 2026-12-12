@@ -1,0 +1,10 @@
+[
+  { "input": "a", "before": [2, 2, 4], "after": [1, 2, 2] },
+  { "input": "ab", "before": [4, 4, 8], "after": [1, 4, 4] },
+  { "input": "abc", "before": [8, 8, 16], "after": [1, 8, 8] },
+  { "input": "abcd", "before": [16, 16, 32], "after": [1, 16, 16] },
+  { "input": "abcde", "before": [32, 32, 64], "after": [1, 32, 32] },
+  { "input": "abcdef", "before": [64, 64, 128], "after": [1, 64, 64] },
+  { "input": "abcdefg", "before": [128, 128, 256], "after": [1, 128, 128] },
+  { "input": "abcdefgh", "before": [256, 256, 512], "after": [1, 256, 256] }
+]

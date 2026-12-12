@@ -943,7 +943,7 @@ caption {
 @media print {
   @page {
     size: auto;
-    margin: 15mm;
+    margin: 12mm;
   }
   body {
     font-size: 10pt;
@@ -970,7 +970,7 @@ caption {
     gap: 12pt;
     break-inside: avoid;
     border-top: 1px solid #bcccdc;
-    padding: 5pt 0;
+    padding: 3.5pt 0;
   }
   .print h2 {
     font-size: 12pt;
@@ -982,10 +982,10 @@ caption {
     color: #164898;
   }
   .print header {
-    margin-bottom: 10pt;
+    margin-bottom: 8pt;
   }
   .print footer {
-    margin-top: 10pt;
+    margin-top: 8pt;
     font-size: 9pt;
   }
   .print strong {
@@ -1086,7 +1086,7 @@ caption {
     font-size: 14px;
   }
 }
-@media (min-width: 881px) and (max-height: 900px) {
+@media (min-width: 881px) and (max-height: 1050px) {
   aside {
     gap: 16px;
     padding-block: 20px;
@@ -1213,5 +1213,148 @@ caption {
     grid-template-columns: 54px 1fr 90px;
     font-size: 14px;
     gap: 6px;
+  }
+}
+
+.parse-demo {
+  padding: 18px 24px 14px;
+  text-align: center;
+}
+.parse-demo p {
+  color: var(--soft);
+  font-size: 15px;
+  margin-inline: auto;
+}
+.parse-track {
+  display: flex;
+  justify-content: center;
+  margin: 10px auto;
+  max-width: 650px;
+}
+.parse-track > * {
+  flex: 1;
+  min-width: 0;
+  max-width: 82px;
+  font: bold 18px var(--mono);
+}
+.parse-track button {
+  padding: 4px 0;
+  border-radius: 6px;
+}
+.parse-track button span {
+  display: none;
+}
+.parse-track svg {
+  display: block;
+  width: 100%;
+  stroke: #adbdce;
+  stroke-width: 2;
+  fill: none;
+}
+.parse-track circle {
+  fill: var(--paper);
+}
+.parse-track text {
+  text-anchor: middle;
+  fill: var(--soft);
+  font: bold 13px var(--mono);
+  stroke: none;
+}
+.parse-track .chosen,
+.parse-track .consume {
+  stroke: var(--blue);
+  stroke-width: 3;
+}
+.parse-track .chosen circle,
+.parse-track .token {
+  stroke: var(--blue);
+  fill: var(--blue);
+}
+.parse-track .chosen text {
+  fill: white;
+}
+.parse-track .empty-loop {
+  stroke: var(--orange);
+  stroke-dasharray: 5 3;
+  stroke-width: 2.5;
+}
+.parse-tree {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 10px;
+  gap: 4px 24px;
+  background: var(--wash);
+  font-size: 15px;
+  border-radius: 8px;
+}
+.parse-tree code {
+  font-family: var(--mono);
+}
+.parse-tree span {
+  font-variant-numeric: tabular-nums;
+  color: var(--soft);
+}
+.parse-counts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: 16px;
+  font-size: 15px;
+}
+.parse-counts > div + div {
+  border-left: 1px solid var(--line);
+}
+.parse-counts output {
+  display: block;
+  font-size: 31px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 590px) {
+  .parse-demo {
+    padding-inline: 10px;
+  }
+  .parse-counts,
+  .parse-demo p {
+    font-size: 14px;
+  }
+  .parse-counts b {
+    display: grid;
+    place-content: center;
+    padding-inline: 2px;
+    min-height: 3.1em;
+  }
+  .parse-counts output {
+    font-size: 25px;
+  }
+  .parse-track button {
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    padding-block: 6px;
+  }
+  .parse-track button svg {
+    display: none;
+  }
+  .parse-track button span {
+    display: block;
+  }
+  .parse-track button span,
+  .parse-track button::after {
+    border: 1px solid #a4b9cf;
+    color: var(--soft);
+    width: 24px;
+    border-radius: 50%;
+    font: 600 14px/22px var(--mono);
+  }
+  .parse-track button::after {
+    content: "R";
+  }
+  .parse-track [aria-pressed="true"]::after,
+  .parse-track [aria-pressed="false"] span {
+    color: white;
+    background: var(--blue);
+    border-color: var(--blue);
   }
 }

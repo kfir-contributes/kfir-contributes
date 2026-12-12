@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 912 300"
+  role="img" aria-labelledby="title desc" font-family="Segoe UI, Arial, sans-serif" fill="#142f48">
+  <title id="title">How many paths lead to the same tree?</title>
+  <desc id="desc">Two grammars parse abcdefgh. Removing empty steps changes 256 results to one in the first grammar. The second has two real choices per letter and retains all 256 results.</desc>
+  <rect width="912" height="300" rx="16" fill="#f5f9fc"/>
+  <text x="24" y="31" font-size="22" font-weight="700">How many paths lead to the same tree?</text>
+  <g fill="#385675" font-size="16" font-weight="600">
+    <text x="24" y="66">Grammar</text>
+    <text x="718" y="66" text-anchor="middle">Original</text>
+    <text x="836" y="66" text-anchor="middle">Patch</text>
+  </g>
+  <path d="M24 79h864M24 162h864M24 250h864" stroke="#c4d5e3" fill="none"/>
+  <g transform="translate(215 0)" text-anchor="middle">
+    <text y="66" font-family="Consolas, monospace" font-size="19" font-weight="700">a</text>
+    <g transform="translate(0 131)">
+      <path d="M-28 0H28" stroke="#1b51ba" stroke-width="3"/>
+      <path d="M-3 -3C-39 -54 39 -54 3 -3" fill="none" stroke="#a33d19" stroke-width="2.4" stroke-dasharray="4 3"/>
+      <circle r="5.5" fill="#1b51ba"/>
+    </g>
+    <g transform="translate(0 207)">
+      <path d="M-28 0 C-16 0 -15 18 0 18 S16 0 28 0" fill="none" stroke="#9fb6cb" stroke-width="2"/>
+      <path d="M-28 0 C-16 0 -15 -18 0 -18 S16 0 28 0" fill="none" stroke="#1b51ba" stroke-width="3"/>
+      <circle cy="18" r="5" fill="white" stroke="#9fb6cb" stroke-width="2"/>
+      <circle cy="-18" r="6" fill="#1b51ba"/>
+    </g>
+  </g>
+  <g transform="translate(271 0)" text-anchor="middle">
+    <text y="66" font-family="Consolas, monospace" font-size="19" font-weight="700">b</text>
+    <g transform="translate(0 131)">
+      <path d="M-28 0H28" stroke="#1b51ba" stroke-width="3"/>
+      <path d="M-3 -3C-39 -54 39 -54 3 -3" fill="none" stroke="#a33d19" stroke-width="2.4" stroke-dasharray="4 3"/>
+      <circle r="5.5" fill="#1b51ba"/>
+    </g>
+    <g transform="translate(0 207)">
+      <path d="M-28 0 C-16 0 -15 -18 0 -18 S16 0 28 0" fill="none" stroke="#9fb6cb" stroke-width="2"/>
+      <path d="M-28 0 C-16 0 -15 18 0 18 S16 0 28 0" fill="none" stroke="#1b51ba" stroke-width="3"/>
+      <circle cy="-18" r="5" fill="white" stroke="#9fb6cb" stroke-width="2"/>
+      <circle cy="18" r="6" fill="#1b51ba"/>
+    </g>
+  </g>
+  <g transform="translate(327 0)" text-anchor="middle">
+    <text y="66" font-family="Consolas, monospace" font-size="19" font-weight="700">c</text>
+    <g transform="translate(0 131)">
+      <path d="M-28 0H28" stroke="#1b51ba" stroke-width="3"/>
+      <path d="M-3 -3C-39 -54 39 -54 3 -3" fill="none" stroke="#a33d19" stroke-width="2.4" stroke-dasharray="4 3"/>
+      <circle r="5.5" fill="#1b51ba"/>
+    </g>
+    <g transform="translate(0 207)">
+      <path d="M-28 0 C-16 0 -15 18 0 18 S16 0 28 0" fill="none" stroke="#9fb6cb" stroke-width="2"/>
+      <path d="M-28 0 C-16 0 -15 -18 0 -18 S16 0 28 0" fill="none" stroke="#1b51ba" stroke-width="3"/>
+      <circle cy="18" r="5" fill="white" stroke="#9fb6cb" stroke-width="2"/>
+      <circle cy="-18" r="6" fill="#1b51ba"/>
+    </g>
+  </g>
+  <g transform="translate(383 0)" text-anchor="middle">
+    <text y="66" font-family="Consolas, monospace" font-size="19" font-weight="700">d</text>
+    <g transform="translate(0 131)">
+      <path d="M-28 0H28" stroke="#1b51ba" stroke-width="3"/>
+      <path d="M-3 -3C-39 -54 39 -54 3 -3" fill="none" stroke="#a33d19" stroke-width="2.4" stroke-dasharray="4 3"/>
+      <circle r="5.5" fill="#1b51ba"/>
+    </g>
+    <g transform="translate(0 207)">
+      <path d="M-28 0 C-16 0 -15 18 0 18 S16 0 28 0" fill="none" stroke="#9fb6cb" stroke-width="2"/>
+      <path d="M-28 0 C-16 0 -15 -18 0 -18 S16 0 28 0" fill="none" stroke="#1b51ba" stroke-width="3"/>
+      <circle cy="18" r="5" fill="white" stroke="#9fb6cb" stroke-width="2"/>
+      <circle cy="-18" r="6" fill="#1b51ba"/>
+    </g>
+  </g>
+  <g transform="translate(439 0)" text-anchor="middle">
+    <text y="66" font-family="Consolas, monospace" font-size="19" font-weight="700">e</text>
+    <g transform="translate(0 131)">
+      <path d="M-28 0H28" stroke="#1b51ba" stroke-width="3"/>
+      <path d="M-3 -3C-39 -54 39 -54 3 -3" fill="none" stroke="#a33d19" stroke-width="2.4" stroke-dasharray="4 3"/>
+      <circle r="5.5" fill="#1b51ba"/>
+    </g>
+    <g transform="translate(0 207)">
+      <path d="M-28 0 C-16 0 -15 -18 0 -18 S16 0 28 0" fill="none" stroke="#9fb6cb" stroke-width="2"/>
+      <path d="M-28 0 C-16 0 -15 18 0 18 S16 0 28 0" fill="none" stroke="#1b51ba" stroke-width="3"/>
+      <circle cy="-18" r="5" fill="white" stroke="#9fb6cb" stroke-width="2"/>
+      <circle cy="18" r="6" fill="#1b51ba"/>
+    </g>
+  </g>
+  <g transform="translate(495 0)" text-anchor="middle">
+    <text y="66" font-family="Consolas, monospace" font-size="19" font-weight="700">f</text>
+    <g transform="translate(0 131)">
+      <path d="M-28 0H28" stroke="#1b51ba" stroke-width="3"/>
+      <path d="M-3 -3C-39 -54 39 -54 3 -3" fill="none" stroke="#a33d19" stroke-width="2.4" stroke-dasharray="4 3"/>
+      <circle r="5.5" fill="#1b51ba"/>
+    </g>
+    <g transform="translate(0 207)">
+      <path d="M-28 0 C-16 0 -15 18 0 18 S16 0 28 0" fill="none" stroke="#9fb6cb" stroke-width="2"/>
+      <path d="M-28 0 C-16 0 -15 -18 0 -18 S16 0 28 0" fill="none" stroke="#1b51ba" stroke-width="3"/>
+      <circle cy="18" r="5" fill="white" stroke="#9fb6cb" stroke-width="2"/>
+      <circle cy="-18" r="6" fill="#1b51ba"/>
+    </g>
+  </g>
+  <g transform="translate(551 0)" text-anchor="middle">
+    <text y="66" font-family="Consolas, monospace" font-size="19" font-weight="700">g</text>
+    <g transform="translate(0 131)">
+      <path d="M-28 0H28" stroke="#1b51ba" stroke-width="3"/>
+      <path d="M-3 -3C-39 -54 39 -54 3 -3" fill="none" stroke="#a33d19" stroke-width="2.4" stroke-dasharray="4 3"/>
+      <circle r="5.5" fill="#1b51ba"/>
+    </g>
+    <g transform="translate(0 207)">
+      <path d="M-28 0 C-16 0 -15 18 0 18 S16 0 28 0" fill="none" stroke="#9fb6cb" stroke-width="2"/>
+      <path d="M-28 0 C-16 0 -15 -18 0 -18 S16 0 28 0" fill="none" stroke="#1b51ba" stroke-width="3"/>
+      <circle cy="18" r="5" fill="white" stroke="#9fb6cb" stroke-width="2"/>
+      <circle cy="-18" r="6" fill="#1b51ba"/>
+    </g>
+  </g>
+  <g transform="translate(607 0)" text-anchor="middle">
+    <text y="66" font-family="Consolas, monospace" font-size="19" font-weight="700">h</text>
+    <g transform="translate(0 131)">
+      <path d="M-28 0H28" stroke="#1b51ba" stroke-width="3"/>
+      <path d="M-3 -3C-39 -54 39 -54 3 -3" fill="none" stroke="#a33d19" stroke-width="2.4" stroke-dasharray="4 3"/>
+      <circle r="5.5" fill="#1b51ba"/>
+    </g>
+    <g transform="translate(0 207)">
+      <path d="M-28 0 C-16 0 -15 -18 0 -18 S16 0 28 0" fill="none" stroke="#9fb6cb" stroke-width="2"/>
+      <path d="M-28 0 C-16 0 -15 18 0 18 S16 0 28 0" fill="none" stroke="#1b51ba" stroke-width="3"/>
+      <circle cy="-18" r="5" fill="white" stroke="#9fb6cb" stroke-width="2"/>
+      <circle cy="18" r="6" fill="#1b51ba"/>
+    </g>
+  </g>
+  <g transform="translate(0 115)">
+    <text x="24" y="-1" font-weight="700" font-size="19">Empty steps</text>
+    <text x="24" y="22" fill="#476179" font-size="15.5">One valid route</text>
+    <g text-anchor="middle" font-size="30" font-weight="700">
+      <text x="718" y="12" fill="#a33d19">256</text>
+      <path d="M760 1h32m-7 -7 7 7-7 7" stroke="#718ba2" stroke-width="2" fill="none"/>
+      <text x="836" y="12" fill="#00664e">1</text>
+    </g>
+  </g>
+  <g transform="translate(0 201)">
+    <text x="24" y="-1" font-weight="700" font-size="19">Two rules</text>
+    <text x="24" y="22" fill="#476179" font-size="15.5">Two choices each</text>
+    <g text-anchor="middle" font-size="30" font-weight="700">
+      <text x="718" y="12" fill="#00664e">256</text>
+      <path d="M760 1h32m-7 -7 7 7-7 7" stroke="#718ba2" stroke-width="2" fill="none"/>
+      <text x="836" y="12" fill="#00664e">256</text>
+    </g>
+  </g>
+  <path d="M24 274h25" stroke="#a33d19" stroke-width="2.5" stroke-dasharray="5 3"/>
+  <text x="59" y="279" fill="#385675" font-size="16">Empty step</text>
+  <path d="M202 274h25" stroke="#1b51ba" stroke-width="3"/>
+  <text x="237" y="279" fill="#385675" font-size="16">A valid path</text>
+  <path d="M389 274h25" stroke="#9fb6cb" stroke-width="2"/>
+  <text x="424" y="279" fill="#385675" font-size="16">Another valid choice</text>
+</svg>

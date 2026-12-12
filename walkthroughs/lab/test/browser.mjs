@@ -107,6 +107,32 @@ try {
   assert.equal(await page.locator(".rank-times progress").count(), 3);
   await roundTrip("ranks?view=1&data=3&size=5");
 
+  await chapter("lark");
+  const countOutputs = () => page.locator(".parse-counts output").allTextContents();
+  assert.deepEqual(await countOutputs(), ["256", "1", "1"]);
+  await page.getByRole("button", { name: "Two rules", exact: true }).click();
+  assert.deepEqual(await countOutputs(), ["256", "1", "256"]);
+  const visibleTree = () => page.locator(".parse-tree code").textContent();
+  const originalTree = await visibleTree();
+  await page.locator("#lane-0").focus();
+  await page.keyboard.press("Enter");
+  assert.equal(await page.evaluate(() => document.activeElement.id), "lane-0");
+  assert.equal(await page.locator("#lane-0").getAttribute("aria-pressed"), "true");
+  assert.equal(await visibleTree(), originalTree);
+  assert.equal(await page.locator(".parse-tree span").textContent(), "Path 129 of 256");
+  await page.getByRole("button", { name: "Both", exact: true }).click();
+  assert.deepEqual(await countOutputs(), ["512", "1", "256"]);
+  await page.locator("#lane-7").click();
+  await roundTrip("lark?form=2&size=7&path=129");
+  await page.locator("#letters").selectOption({ label: "3" });
+  assert.equal(await page.locator(".parse-tree span").textContent(), "Path 5 of 8");
+  assert.deepEqual(await countOutputs(), ["16", "1", "8"]);
+  await page.locator("#letters").selectOption({ label: "8" });
+  await roundTrip("lark?form=2&size=7&path=128");
+  await page.getByRole("button", { name: "Empty steps", exact: true }).click();
+  assert.equal(await page.locator(".parse-track button").count(), 0);
+  await roundTrip("lark?form=0&size=7&path=0");
+
   await chapter("sql");
   assert.deepEqual(await page.locator(".flow .part").allTextContents(), [
     "ALTER DATABASE db",
@@ -301,7 +327,7 @@ try {
   await page.waitForFunction(() => location.hash === "#math");
   assert.deepEqual(errors, []);
   console.log(
-    "Ten chapters, 70 flights, 27 sign tables and 50 responsive views verified offline.",
+    "Eleven chapters, 70 flights, 27 sign tables and 55 responsive views verified offline.",
   );
 } finally {
   await browser.close();

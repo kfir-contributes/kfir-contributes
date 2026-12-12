@@ -17,8 +17,8 @@ import circles from "../data/radii.json" with { type: "json" };
 
 test("a link can select only a known chapter and an in-range control", () => {
   const ids = cases.map((item) => item.id);
-  assert.equal(new Set(ids).size, 10);
-  assert.equal(ids.length, 10);
+  assert.equal(new Set(ids).size, 11);
+  assert.equal(ids.length, 11);
   assert.equal(readRoute("#beets?steps=ml", ids).params.get("steps"), "ml");
   const unknown = readRoute("#other?mask=51", ids);
   assert.equal(unknown.index, 0);

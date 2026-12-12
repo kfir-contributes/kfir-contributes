@@ -6,9 +6,10 @@ import { flight } from "./flight.ts";
 import { math } from "./comparison.ts";
 import { beets, mido } from "./state.ts";
 import { ranks } from "./rank-demo.ts";
+import { lark } from "./parse-demo.ts";
 import { readRoute } from "./route.ts";
 
-const demos = { turf, ranks, sql, leaflet, flight, beets, ajv, math, mido, poly };
+const demos = { turf, ranks, lark, sql, leaflet, flight, beets, ajv, math, mido, poly };
 const profile = "https://github.com/kfir-contributes";
 const run = profile + "/kfir-contributes#verification";
 const ids = chapters.map((item) => item.id);
@@ -94,7 +95,7 @@ function show(focus: boolean) {
 const printLink = (url: string, label: string) => `<a href="${url}">${label}</a>`;
 element("printable").innerHTML =
   `<header><h1>Kfir · Open-source engineering</h1>
-<p>Ten reproducible examples in Python, C, TypeScript and JavaScript, checked December 12, 2026.</p>
+<p>Eleven reproducible examples in Python, C, TypeScript and JavaScript, checked December 12, 2026.</p>
 <p>${printLink(profile, "github.com/kfir-contributes")} &nbsp; ${printLink(run, "Test evidence")}</p></header>` +
   chapters
     .map(

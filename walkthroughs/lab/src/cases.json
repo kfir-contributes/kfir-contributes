@@ -38,6 +38,25 @@
     "hint": "Change the coordinate system with WMS 1.3 selected. Only the custom northing-first case should differ. Switch to WMS 1.1.1 and compare."
   },
   {
+    "id": "lark",
+    "name": "Lark",
+    "theme": "Parsing",
+    "lang": "Python",
+    "status": "Tested fork patch",
+    "icon": "M12 6v5m-7 5v-5h14v5M9 2h6v4H9zM2 16h6v5H2zm14 0h6v5h-6z",
+    "title": "Which duplicate parses are real?",
+    "lead": "Two grammars read the same eight letters and produce 256 identical-looking trees each. One grammar has a single valid path. The other has 256.",
+    "lesson": "An optional item can disappear. Repeating that empty step gave the parser extra ways to finish. The patch keeps one stopping point and leaves the choice between named rules intact.",
+    "proof": "A separate program counts the ways to split each input into nonempty pieces. Lark agreed in 10,287 of 13,716 comparisons before the patch and all 13,716 afterward.",
+    "limit": "Counts come from Lark’s Earley parser. The diagrams model three small grammars. The patch handles empty alternatives in repetition syntax. A named rule that matches nothing is a separate case.",
+    "walk": "https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/repeated-optionals.md",
+    "source": "https://github.com/kfir-contributes/lark/compare/70bc2f773a047b2212e5af45771e9852b07e73f3...528cb38769dc6283b5275d038e03b283250ac12a",
+    "issue": "https://github.com/lark-parser/lark/issues/1436",
+    "checks": "https://github.com/kfir-contributes/lark/actions/runs/49032935727",
+    "brief": "Two grammars each gave 256 identical trees. The patch kept the one valid path in one grammar and all 256 in the other.",
+    "hint": "Select Two rules and switch any letter between its left and right rules. The path changes, but the visible tree stays the same. Try Both to add an empty step."
+  },
+  {
     "id": "ranks",
     "name": "Bottleneck",
     "theme": "Rolling ranks",

@@ -1,0 +1,27 @@
+import counts from "../data/parse-counts.json" with { type: "json" };
+
+export const forms = ["Empty steps", "Two rules", "Both"];
+export const lengths = counts.map((row) => String(row.input.length));
+
+// The first grammar has a single route. In the other two, each bit
+// independently selects one of two named rules for one letter.
+export function routeCount(size: number, form: number) {
+  const row = counts[size];
+  if (!Number.isInteger(size) || !row || !Number.isInteger(form) || !forms[form]) {
+    throw new RangeError("Unknown grammar or input");
+  }
+  return form === 0 ? 1 : 2 ** row.input.length;
+}
+
+export function trace(size: number, form: number, path: number) {
+  const routes = routeCount(size, form);
+  if (!Number.isInteger(path) || path < 0 || path >= routes) {
+    throw new RangeError("Unknown route");
+  }
+  const { input, before, after } = counts[size];
+  const steps = Array.from(input, (letter, i) => {
+    const bit = 1 << (input.length - i - 1);
+    return { letter, right: Boolean(path & bit), alternate: form === 0 ? null : path ^ bit };
+  });
+  return { before: before[form], after: after[form], input, steps, routes };
+}
