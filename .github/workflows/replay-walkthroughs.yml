@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: 9521d6e3dd321949521d7fb5ef93ca3430b68c11
+          ref: 3ba72e9277a8b2ac58ddcd13fc41ce13ed03bf08
           path: portfolio
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
@@ -276,7 +276,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: 9521d6e3dd321949521d7fb5ef93ca3430b68c11
+          ref: 3ba72e9277a8b2ac58ddcd13fc41ce13ed03bf08
           path: portfolio
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
