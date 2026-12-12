@@ -62,6 +62,51 @@ try {
   await page.locator("#reverse").check();
   assert.match(await page.locator(".plots").innerText(), /Endpoints meet/);
   await roundTrip("turf?shape=1&corner=5&reverse=1");
+  await page.locator("#copy-point").check();
+  assert.match(await page.locator(".plots").innerText(), /Closed · 1° off/);
+  await roundTrip("turf?shape=1&corner=5&reverse=1&copy=1");
+  await page.getByRole("button", { name: "Open step" }).click();
+  assert.equal(await page.locator("#corner").isVisible(), false);
+  assert.equal(await page.locator("#copy-point").isVisible(), false);
+  assert.deepEqual(await page.locator(".plots small").allTextContents(), [
+    "Correct offsets",
+    "Correct offsets",
+  ]);
+  await page.locator("#reverse").uncheck();
+  assert.deepEqual(await page.locator(".plots small").allTextContents(), [
+    "Join · 1° off",
+    "Correct offsets",
+  ]);
+  await roundTrip("turf?shape=2&reverse=0");
+  await page.getByRole("button", { name: "Rectangle" }).click();
+  assert.equal(await page.locator("#copy-point").isChecked(), false);
+  assert.match(await page.locator(".plots").innerText(), /Gap of 1.414°/);
+  await page.locator("#copy-point").check();
+  await roundTrip("turf?shape=0&corner=0&reverse=0&copy=1");
+  await page.setViewportSize({ width: 320, height: 770 });
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.setViewportSize({ width: 1200, height: 900 });
+  await chapter("ranks");
+  const outputs = () => page.locator(".rank-scores output").allTextContents();
+  assert.deepEqual(await outputs(), ["0.667", "0.667"]);
+  await page.locator("#rank-step").selectOption({ value: "4" });
+  assert.deepEqual(await outputs(), ["NaN", "NaN"]);
+  await page.locator("#rank-step").selectOption({ value: "6" });
+  assert.deepEqual(await outputs(), ["-0.5", "-0.5"]);
+  await page.locator("#rank-min").selectOption({ value: "2" });
+  assert.deepEqual(await outputs(), ["NaN", "NaN"]);
+  await page.locator("#rank-step").selectOption({ value: "8" });
+  assert.deepEqual(await outputs(), ["-1", "-1"]);
+  assert.match(await page.locator("#readout").innerText(), /position 6/);
+  await roundTrip("ranks?view=0&step=8&min=2");
+  await page.getByRole("button", { name: "Linux timings" }).click();
+  await page.locator("#rank-size").selectOption({ value: "0" });
+  assert.equal(await page.locator("#readout b").innerText(), "Same scan");
+  await page.locator("#rank-size").selectOption({ value: "5" });
+  await page.locator("#rank-data").selectOption({ value: "3" });
+  assert.equal(await page.locator(".rank-times progress").count(), 3);
+  await roundTrip("ranks?view=1&data=3&size=5");
+
   await chapter("sql");
   assert.deepEqual(await page.locator(".flow .part").allTextContents(), [
     "ALTER DATABASE db",
@@ -256,7 +301,7 @@ try {
   await page.waitForFunction(() => location.hash === "#math");
   assert.deepEqual(errors, []);
   console.log(
-    "Nine chapters, 70 flights, 27 sign tables and 45 responsive views verified offline.",
+    "Ten chapters, 70 flights, 27 sign tables and 50 responsive views verified offline.",
   );
 } finally {
   await browser.close();

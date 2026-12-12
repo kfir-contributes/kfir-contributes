@@ -1,30 +1,41 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="808" height="352" viewBox="0 0 808 352" font-family="Arial, sans-serif" fill="#18283c" text-anchor="middle">
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="298" viewBox="0 0 900 298" font-family="Arial, sans-serif" fill="#18283c" text-anchor="middle">
   <title>Offset of a closed rectangle by one degree</title>
-  <desc>The original output leaves a gap at the lower left. The revised output joins the two edges there.</desc>
+  <desc>The original output leaves a gap. Copying the first point to the end closes it at the wrong corner. Intersecting the two shifted edges gives the correct rectangle.</desc>
   <defs>
-    <pattern id="grid" x="58" y="49" width="36" height="36" patternUnits="userSpaceOnUse">
-      <path d="M0 36V0H36" stroke="#d9e0e8" stroke-width="1.5" fill="none"/>
+    <pattern id="grid" x="22" y="53" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M0 32V0H32" fill="none" stroke="#d5e2ec" stroke-width="1.5"/>
     </pattern>
   </defs>
-  <rect width="808" height="352" rx="14" fill="#f8fafc"/>
-  <path d="M404 28V323" stroke="#d3dce6"/>
+  <rect width="900" height="298" rx="14" fill="#f8fafc"/>
+  <path d="M300 21V277 M600 21V277" stroke="#d3dce6"/>
   <g transform="translate(0 0)">
-    <text x="202" y="38" font-size="21" font-weight="bold">Original offset</text>
-    <rect x="58" y="49" width="288" height="252" fill="url(#grid)"/>
-    <polyline points="130,229 274,229 274,121 130,121 130,229" stroke="#697886" stroke-width="2" stroke-dasharray="6 5" fill="#e9eef3"/>
-    <text x="202" y="180" fill="#465566" font-size="15">Input</text>
-    <polyline points="130,265 310,265 310,85 94,85 94,229" stroke="#b3441c" stroke-width="4" fill="none"/>
-    <circle cx="130" cy="265" r="6" fill="#b3441c" stroke="#fff" stroke-width="2"/>
-    <circle cx="94" cy="229" r="6" fill="#b3441c" stroke="#fff" stroke-width="2"/>
-    <text x="202" y="325" font-size="18" fill="#b3441c" font-weight="bold">Endpoints 1.414° apart</text>
+    <text x="150" y="35" font-size="21" font-weight="bold">Original</text>
+    <rect x="22" y="53" width="256" height="192" fill="url(#grid)"/>
+    <polyline points="86,197 214,197 214,101 86,101 86,197" stroke="#64798d" stroke-width="2" stroke-dasharray="6 5" fill="#e9eef3"/>
+    <text x="150" y="154" fill="#465566" font-size="16">Input</text>
+    <polyline points="86,229 246,229 246,69 54,69 54,197" stroke="#b3441c" stroke-width="4" fill="none"/>
+    <circle cx="86" cy="229" r="6" fill="#b3441c" stroke="#fff" stroke-width="2"/>
+    <circle cx="54" cy="197" r="6" fill="#b3441c" stroke="#fff" stroke-width="2"/>
+    <text x="150" y="273" font-size="18" fill="#b3441c" font-weight="bold">Gap of 1.414°</text>
   </g>
-  <g transform="translate(404 0)">
-    <text x="202" y="38" font-size="21" font-weight="bold">Patched offset</text>
-    <rect x="58" y="49" width="288" height="252" fill="url(#grid)"/>
-    <polyline points="130,229 274,229 274,121 130,121 130,229" stroke="#697886" stroke-width="2" stroke-dasharray="6 5" fill="#e9eef3"/>
-    <text x="202" y="180" fill="#465566" font-size="15">Input</text>
-    <polyline points="94,265 310,265 310,85 94,85 94,265" stroke="#006b61" stroke-width="4" fill="none"/>
-    <circle cx="94" cy="265" r="6" fill="#006b61" stroke="#fff" stroke-width="2"/>
-    <text x="202" y="325" font-size="18" fill="#006b61" font-weight="bold">Endpoints meet</text>
+  <g transform="translate(300 0)">
+    <text x="150" y="35" font-size="21" font-weight="bold">Copy first point</text>
+    <rect x="22" y="53" width="256" height="192" fill="url(#grid)"/>
+    <polyline points="86,197 214,197 214,101 86,101 86,197" stroke="#64798d" stroke-width="2" stroke-dasharray="6 5" fill="#e9eef3"/>
+    <text x="150" y="154" fill="#465566" font-size="16">Input</text>
+    <polyline points="54,69 54,229 86,229" stroke="#2054a4" stroke-dasharray="4 3" stroke-width="2" fill="none"/>
+    <circle cx="54" cy="229" r="5" fill="#2054a4" stroke="#fff" stroke-width="2"/>
+    <polyline points="86,229 246,229 246,69 54,69 86,229" stroke="#9a5012" stroke-width="4" fill="none"/>
+    <circle cx="86" cy="229" r="6" fill="#9a5012" stroke="#fff" stroke-width="2"/>
+    <text x="150" y="273" font-size="18" fill="#9a5012" font-weight="bold">Closed, but 1° off</text>
+  </g>
+  <g transform="translate(600 0)">
+    <text x="150" y="35" font-size="21" font-weight="bold">Join shifted edges</text>
+    <rect x="22" y="53" width="256" height="192" fill="url(#grid)"/>
+    <polyline points="86,197 214,197 214,101 86,101 86,197" stroke="#64798d" stroke-width="2" stroke-dasharray="6 5" fill="#e9eef3"/>
+    <text x="150" y="154" fill="#465566" font-size="16">Input</text>
+    <polyline points="54,229 246,229 246,69 54,69 54,229" stroke="#006b61" stroke-width="4" fill="none"/>
+    <circle cx="54" cy="229" r="6" fill="#006b61" stroke="#fff" stroke-width="2"/>
+    <text x="150" y="273" font-size="18" fill="#006b61" font-weight="bold">Correct corner</text>
   </g>
 </svg>

@@ -1098,3 +1098,120 @@ caption {
     padding-block: 7px;
   }
 }
+
+.rank-inputs {
+  display: contents;
+}
+.rank-window,
+.rank-times {
+  padding: 20px 24px;
+  text-align: center;
+}
+.rank-window ol {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 5px;
+  margin: 0 auto 12px;
+  padding: 0;
+  list-style: none;
+}
+.rank-window li {
+  font-variant-numeric: tabular-nums;
+  color: var(--soft);
+}
+.rank-window li b {
+  display: block;
+  font-size: 23px;
+  margin-top: 3px;
+  padding: 9px 0;
+  border-radius: 6px;
+  background: var(--cool);
+}
+.rank-window .active b {
+  color: var(--blue);
+  background: #dbe9fd;
+}
+.rank-window .now b {
+  color: white;
+  background: var(--blue);
+}
+.rank-window p,
+.rank-scores p,
+.rank-times p {
+  margin: 0 auto;
+  color: var(--soft);
+  font-size: 14px;
+}
+.rank-scores {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-top: 1px solid var(--line);
+  text-align: center;
+}
+.rank-scores > div {
+  padding: 17px;
+}
+.rank-scores > div + div {
+  border-left: 1px solid var(--line);
+}
+.rank-scores h3,
+.rank-times h3 {
+  font-size: 17px;
+}
+.rank-scores output {
+  display: block;
+  font-size: 32px;
+  font-weight: 650;
+  color: var(--teal);
+  font-variant-numeric: tabular-nums;
+}
+.rank-times > div {
+  display: grid;
+  grid-template-columns: 74px 1fr 106px;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  margin: 21px auto;
+  font-variant-numeric: tabular-nums;
+}
+.rank-times b {
+  text-align: right;
+}
+.rank-times progress {
+  width: 100%;
+  min-width: 0;
+  height: 24px;
+  accent-color: var(--blue);
+}
+.rank-times .candidate {
+  accent-color: var(--teal);
+}
+.rank-times .original {
+  accent-color: var(--orange);
+}
+@media (max-width: 580px) {
+  .rank-window,
+  .rank-times {
+    padding: 14px 10px;
+  }
+  .rank-window ol {
+    gap: 2px;
+  }
+  .rank-window li b {
+    font-size: 18px;
+  }
+  .rank-scores > div {
+    padding: 12px 7px;
+  }
+  .rank-scores h3 {
+    font-size: 15px;
+  }
+  .rank-scores p {
+    font-size: 13px;
+  }
+  .rank-times > div {
+    grid-template-columns: 54px 1fr 90px;
+    font-size: 14px;
+    gap: 6px;
+  }
+}

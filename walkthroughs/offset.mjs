@@ -45,38 +45,48 @@ for (let i = 0; i < corners.length; i++) {
   assert.deepEqual(offset(after, ring.toReversed(), 1), expected.toReversed());
 }
 
-function panel(shift, title, outline, color) {
-  const project = ([x, y]) => [130 + 36 * x, 229 - 36 * y];
+// Closing the coordinate list alone leaves the last edge slanted.
+const copied = [...original.slice(0, -1), original[0]];
+assert.equal(gap(copied), 0);
+const miss = Math.abs(copied.at(-1)[0] - patched.at(-1)[0]);
+assert.equal(miss, 1);
+
+function panel(shift, title, outline, color, caption) {
+  const project = ([x, y]) => [86 + 32 * x, 197 - 32 * y];
   const plot = (line) => line.map(project).join(" ");
-  const ends = gap(outline) === 0 ? [outline[0]] : [outline[0], outline.at(-1)];
-  const markers = ends.map(project).map(([x, y]) =>
-    `<circle cx="${x}" cy="${y}" r="6" fill="${color}" stroke="#fff" stroke-width="2"/>`
-  ).join("\n    ");
-  const distance = gap(outline);
-  const caption = distance ? `Endpoints ${distance.toFixed(3)}° apart` : "Endpoints meet";
+  const marker = (point, fill, r = 6) => {
+    const [cx, cy] = project(point);
+    return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}" stroke="#fff" stroke-width="2"/>`;
+  };
+  const start = outline[0];
+  const target = patched[0];
+  const guide = outline === copied ? `
+    <polyline points="${plot([patched.at(-2), target, start])}" stroke="#2054a4" stroke-dasharray="4 3" stroke-width="2" fill="none"/>
+    ${marker(target, "#2054a4", 5)}` : "";
   return `<g transform="translate(${shift} 0)">
-    <text x="202" y="38" font-size="21" font-weight="bold">${title}</text>
-    <rect x="58" y="49" width="288" height="252" fill="url(#grid)"/>
-    <polyline points="${plot(rectangle)}" stroke="#697886" stroke-width="2" stroke-dasharray="6 5" fill="#e9eef3"/>
-    <text x="202" y="180" fill="#465566" font-size="15">Input</text>
+    <text x="150" y="35" font-size="21" font-weight="bold">${title}</text>
+    <rect x="22" y="53" width="256" height="192" fill="url(#grid)"/>
+    <polyline points="${plot(rectangle)}" stroke="#64798d" stroke-width="2" stroke-dasharray="6 5" fill="#e9eef3"/>
+    <text x="150" y="154" fill="#465566" font-size="16">Input</text>${guide}
     <polyline points="${plot(outline)}" stroke="${color}" stroke-width="4" fill="none"/>
-    ${markers}
-    <text x="202" y="325" font-size="18" fill="${color}" font-weight="bold">${caption}</text>
+    ${marker(start, color)}${gap(outline) ? "\n    " + marker(outline.at(-1), color) : ""}
+    <text x="150" y="273" font-size="18" fill="${color}" font-weight="bold">${caption}</text>
   </g>`;
 }
 
-const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="808" height="352" viewBox="0 0 808 352" font-family="Arial, sans-serif" fill="#18283c" text-anchor="middle">
+const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="298" viewBox="0 0 900 298" font-family="Arial, sans-serif" fill="#18283c" text-anchor="middle">
   <title>Offset of a closed rectangle by one degree</title>
-  <desc>The original output leaves a gap at the lower left. The revised output joins the two edges there.</desc>
+  <desc>The original output leaves a gap. Copying the first point to the end closes it at the wrong corner. Intersecting the two shifted edges gives the correct rectangle.</desc>
   <defs>
-    <pattern id="grid" x="58" y="49" width="36" height="36" patternUnits="userSpaceOnUse">
-      <path d="M0 36V0H36" stroke="#d9e0e8" stroke-width="1.5" fill="none"/>
+    <pattern id="grid" x="22" y="53" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M0 32V0H32" fill="none" stroke="#d5e2ec" stroke-width="1.5"/>
     </pattern>
   </defs>
-  <rect width="808" height="352" rx="14" fill="#f8fafc"/>
-  <path d="M404 28V323" stroke="#d3dce6"/>
-  ${panel(0, "Original offset", original, "#b3441c")}
-  ${panel(404, "Patched offset", patched, "#006b61")}
+  <rect width="900" height="298" rx="14" fill="#f8fafc"/>
+  <path d="M300 21V277 M600 21V277" stroke="#d3dce6"/>
+  ${panel(0, "Original", original, "#b3441c", `Gap of ${gap(original).toFixed(3)}°`)}
+  ${panel(300, "Copy first point", copied, "#9a5012", `Closed, but ${miss}° off`)}
+  ${panel(600, "Join shifted edges", patched, "#006b61", "Correct corner")}
 </svg>
 `;
 

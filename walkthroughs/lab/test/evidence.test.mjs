@@ -7,6 +7,8 @@ import cases from "../src/cases.json" with { type: "json" };
 import wms from "../data/wms.json" with { type: "json" };
 import traces from "../data/albums.json" with { type: "json" };
 import offsets from "../data/offsets.json" with { type: "json" };
+import steps from "../data/open-offsets.json" with { type: "json" };
+import { copyStart, worstOffset } from "../src/offset.ts";
 import settings from "../data/settings.json" with { type: "json" };
 import gaps from "../data/schemas.json" with { type: "json" };
 import comparison from "../data/comparison.json" with { type: "json" };
@@ -15,8 +17,8 @@ import circles from "../data/radii.json" with { type: "json" };
 
 test("a link can select only a known chapter and an in-range control", () => {
   const ids = cases.map((item) => item.id);
-  assert.equal(new Set(ids).size, 9);
-  assert.equal(ids.length, 9);
+  assert.equal(new Set(ids).size, 10);
+  assert.equal(ids.length, 10);
   assert.equal(readRoute("#beets?steps=ml", ids).params.get("steps"), "ml");
   const unknown = readRoute("#other?mask=51", ids);
   assert.equal(unknown.index, 0);
@@ -135,6 +137,63 @@ test("the offset follows the same outline from every starting corner and directi
       }
     }
   }
+});
+
+test("copying a point closes all 20 examples at the wrong offset", () => {
+  const rows = offsets.flat(2);
+  assert.equal(rows.length, 20);
+  for (const { input, before, after, d } of rows) {
+    const original = structuredClone(before);
+    const shortcut = copyStart(before);
+    assert.deepEqual(shortcut[0], shortcut.at(-1));
+    assert.equal(worstOffset(input, shortcut, d).error, 1);
+    assert.equal(worstOffset(input, after, d).error, 0);
+    assert.deepEqual(before, original);
+  }
+});
+
+test("the open step exposes the direction lost at a collapsed join", () => {
+  const [forward, reverse] = steps;
+  assert.deepEqual(reverse.input, forward.input.toReversed());
+  assert.equal(reverse.d, -forward.d);
+  assert.deepEqual(reverse.after, forward.after.toReversed());
+  assert.deepEqual(worstOffset(forward.input, forward.before, forward.d), {
+    error: 1,
+    vertex: 2,
+  });
+  assert.equal(worstOffset(reverse.input, reverse.before, reverse.d).error, 0);
+  for (const row of steps) {
+    assert.equal(worstOffset(row.input, row.after, row.d).error, 0);
+    assert.deepEqual(row.before[0], row.after[0]);
+    assert.deepEqual(row.before.at(-1), row.after.at(-1));
+  }
+});
+
+test("offsets are signed perpendicular distances, even on a diagonal edge", () => {
+  const input = [
+    [0, 0],
+    [3, 4],
+  ];
+  const right = [
+    [4, -3],
+    [7, 1],
+  ];
+  assert.equal(worstOffset(input, right, 5).error, 0);
+  assert.equal(worstOffset(input, right, -5).error, 10);
+  assert.throws(() => worstOffset(input, [], 1), /Missing/);
+  assert.throws(() => worstOffset([input[0], input[0]], right, 2), /nonzero/);
+  assert.throws(
+    () =>
+      worstOffset(
+        input,
+        [
+          [0, NaN],
+          [0, 1],
+        ],
+        1,
+      ),
+    /Invalid/,
+  );
 });
 
 test("the parser preserves a real statement boundary and rejects a dangling comma", () => {

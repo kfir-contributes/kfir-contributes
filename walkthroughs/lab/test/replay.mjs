@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 import offsets from "../data/offsets.json" with { type: "json" };
+import steps from "../data/open-offsets.json" with { type: "json" };
 import gaps from "../data/schemas.json" with { type: "json" };
 import comparison from "../data/comparison.json" with { type: "json" };
 import circles from "../data/radii.json" with { type: "json" };
@@ -52,7 +53,7 @@ async function checkGeometry(project, paths) {
   for (const [index, revision] of ["before", "after"].entries()) {
     const mod = await import(pathToFileURL(paths[index]).href);
     if (project === "turf") {
-      for (const record of offsets.flat(2)) {
+      for (const record of [...offsets.flat(2), ...steps]) {
         const line = { type: "LineString", coordinates: structuredClone(record.input) };
         const result = mod.lineOffset(line, record.d, { units: "degrees" });
         assert.deepEqual(result.geometry.coordinates, record[revision]);

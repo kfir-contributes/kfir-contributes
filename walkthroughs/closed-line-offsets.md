@@ -1,10 +1,12 @@
 # Turf · Why a closed outline can develop a gap
 
-![Two runs of the same offset. The original result has a gap at the lower left, while the revised result joins both edges.](offset.svg)
+**[Upstream PR #3224](https://github.com/Turfjs/turf/pull/3224)** · [Patch and regression tests](https://github.com/Turfjs/turf/pull/3224/files) · [Workspace test run](https://github.com/kfir-contributes/turf/actions/runs/49020569908)
+
+![The original rectangle has a gap. Copying the first endpoint produces a slanted side. The patch joins the shifted edges at the correct corner.](offset.svg)
 
 Start with a four-by-three rectangle. Its first and last coordinates are both `[0, 0]`. Offset every edge outward by one degree in Turf’s planar coordinate system.
 
-The bottom edge moves to `y = −1` and the left edge moves to `x = −1`. Their intersection is `[−1, −1]`. The [original implementation](https://github.com/Turfjs/turf/blob/a7d3727b49d8cdb9d0ad87fb66dcab6f66abfa12/packages/turf-line-offset/index.ts#L74-L120) joined consecutive segments but skipped the join between the last and first. It returned `[0, −1]` and `[−1, 0]` at the two ends. The plotted gap is √2 in coordinate units. It measures distance on this grid, independent of any geographic projection.
+The bottom edge moves to `y = −1` and the left edge moves to `x = −1`. Their intersection is `[−1, −1]`. The [original implementation](https://github.com/Turfjs/turf/blob/a7d3727b49d8cdb9d0ad87fb66dcab6f66abfa12/packages/turf-line-offset/index.ts#L74-L120) joined consecutive segments but skipped the join between the last and first. It returned `[0, −1]` and `[−1, 0]` at the two ends. Copying the first point to the end closes the gap but leaves the bottom of the left edge at `x = 0`. The blue dot marks where it should land. The plotted gap is √2 in coordinate units. It measures distance on this grid, independent of any geographic projection.
 
 ## What changes in the loop
 
@@ -20,7 +22,7 @@ A test that checks only whether the first and last coordinates are equal would a
 2. Reverse the path and the sign of the offset together. The same outline should come back in reverse order.
 3. Keep an open line as a control. Closing it would be a different bug.
 
-The [verification run](https://github.com/kfir-contributes/turf/actions/runs/48988837528) also samples ellipses with 3 to 27 vertices, checks both directions and compares open components of multi-line inputs with the previous implementation. This change addresses [Turf #1735](https://github.com/Turfjs/turf/issues/1735). It leaves projection, self-intersections and zero-length edges to separate work.
+The [verification run](https://github.com/kfir-contributes/turf/actions/runs/49020569908) also samples ellipses with 3 to 27 vertices, checks both directions and compares open components of multi-line inputs with the previous implementation. This change addresses [Turf #1735](https://github.com/Turfjs/turf/issues/1735). It leaves projection, self-intersections and zero-length edges to separate work.
 
 ## A check that works without calculating an intersection
 
@@ -57,4 +59,4 @@ node ../portfolio/walkthroughs/check-offsets.mjs "$dist/before-1735.mjs" "$dist/
 node ../portfolio/walkthroughs/offset.mjs "$dist/before-1735.mjs" "$dist/index.js"
 ```
 
-The [script](offset.mjs) checks both builds, runs the twelve orientation cases and compares the regenerated SVG with the committed diagram. Pass `--write` to regenerate the illustration.
+The [script](offset.mjs) checks both builds and the copy shortcut, runs the twelve orientation cases and compares the regenerated SVG with the committed diagram. Pass `--write` to regenerate the illustration.

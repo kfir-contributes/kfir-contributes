@@ -1,66 +1,113 @@
 import geom from "../data/offsets.json";
+import step from "../data/open-offsets.json";
+import { copyStart, worstOffset } from "./offset.ts";
+import type { Point } from "./plot.ts";
 import wms from "../data/wms.json";
 import polygons from "../data/radii.json";
 import { bar, stage, setCaption, choice, pills, onPill, element, select } from "./controls.ts";
 import { good, bad, ink, blue, svg, grid, drawLine, dot, transform, plot } from "./plot.ts";
 import { initial, saveOptions } from "./route.ts";
 export function turf(params: URLSearchParams) {
-  let shape = initial(params, "shape", geom.length);
+  const openShape = geom.length;
+  let shape = initial(params, "shape", openShape + 1);
   bar.innerHTML =
-    pills("shape", "Outline", ["Rectangle", "Concave"], shape) +
-    '<label class="select">Start <select id="corner"></select></label><label class="check"><input type="checkbox" id="reverse">Reverse path</label>';
-  const corners = () => {
-    select("corner").innerHTML = geom[shape]
+    pills("shape", "Path", ["Rectangle", "Concave", "Open step"], shape) +
+    '<label id="start-label" class="select">Start <select id="corner"></select></label>' +
+    '<label class="check"><input type="checkbox" id="reverse">Reverse path</label>' +
+    '<label id="copy-label" class="check"><input type="checkbox" id="copy-point">Copy first point to last</label>';
+  const corner = select("corner");
+  const reverse = element<HTMLInputElement>("reverse");
+  const copy = element<HTMLInputElement>("copy-point");
+  function chooseShape() {
+    const open = shape === openShape;
+    element("start-label").hidden = open;
+    element("copy-label").hidden = open;
+    corner.innerHTML = (geom[shape] ?? [])
       .map((_, i) => '<option value="' + i + '">Corner ' + (i + 1) + "</option>")
       .join("");
-  };
+    if (open) copy.checked = false;
+  }
   function render() {
-    const d =
-      geom[shape][+select("corner").value][+element<HTMLInputElement>("reverse").checked];
+    const open = shape === openShape;
+    const directions = open ? step : geom[shape][+corner.value];
+    const d = directions[Number(reverse.checked)];
+    const comparison = copy.checked ? copyStart(d.before) : d.before;
     const { xy } = transform([...d.input, ...d.after, ...d.before], 340, 220, 18);
-    function chart(key: "before" | "after", color: string, title: string) {
-      const pts = d[key].map(xy),
-        a = d[key][0],
-        b = d[key].at(-1);
-      if (!a || !b) throw new Error("No offset coordinates");
-      const gap = Math.hypot(a[0] - b[0], a[1] - b[1]);
-      const img =
+
+    function chart(points: Point[], title: string, key: string) {
+      const { error, vertex } = worstOffset(d.input, points, d.d);
+      const a = points[0];
+      const b = points[points.length - 1];
+      const gap = open ? 0 : Math.hypot(a[0] - b[0], a[1] - b[1]);
+      const ok = !gap && !error;
+      const color = ok ? good : bad;
+      const label = gap
+        ? "Gap of " + gap.toFixed(3) + "°"
+        : error
+          ? (open ? "Join" : "Closed") + " · " + error + "° off"
+          : open
+            ? "Correct offsets"
+            : "Endpoints meet";
+      let image =
         grid(key) +
-        drawLine(d.input.map(xy), "#73889c", 1.7, "#d7e4ed88", "6 4") +
-        drawLine(pts, color, 3.4) +
-        dot(pts[0], color, 6) +
-        (gap ? dot(xy(b), color, 6) : "");
-      const msg = gap ? "Gap of " + gap.toFixed(3) + "°" : "Endpoints meet";
-      return plot(title, svg("0 0 340 220", msg, img), msg, key);
+        drawLine(d.input.map(xy), "#73889c", 1.7, open ? "none" : "#d7e4ed88", "6 4") +
+        drawLine(points.map(xy), color, 3.4);
+      if (error && !gap) {
+        const wrong = xy(points[vertex]);
+        const target = xy(d.after[vertex]);
+        image +=
+          drawLine([wrong, target], blue, 2, "none", "3 3") +
+          dot(target, blue, 5) +
+          dot(wrong, color, 6);
+      } else if (open) {
+        image += dot(xy(points[1]), color, 5) + dot(xy(points[2]), color, 5);
+      } else {
+        image += dot(xy(a), color, 6) + (gap ? dot(xy(b), color, 6) : "");
+      }
+      return plot(
+        title,
+        svg("0 0 340 220", title + ". " + label, image),
+        label,
+        ok ? "after" : "before",
+      );
     }
+
     stage.innerHTML =
       '<div class="plots">' +
-      chart("before", bad, "Original") +
-      chart("after", good, "Patch") +
+      chart(comparison, copy.checked ? "Copy shortcut" : "Original", "before") +
+      chart(d.after, "Patch", "after") +
       "</div>";
-    setCaption(
-      "Offset " + (d.d > 0 ? "+" : "−") + "1°",
-      "Dashed input. Dots mark the returned endpoints.",
-    );
+    let note = "Dashed input. Dots mark the returned endpoints.";
+    if (copy.checked)
+      note =
+        "The gap disappears. The last edge misses its offset. Blue marks the correct join.";
+    if (open)
+      note = reverse.checked
+        ? "Reversing the path and offset sign hides the original error. The revised line stays the same."
+        : "The first join erased the direction of the short edge. Blue marks the next join.";
+    setCaption("Offset " + (d.d > 0 ? "+" : "−") + "1°", note);
   }
   function update() {
     saveOptions({
       shape,
-      corner: select("corner").value,
-      reverse: Number(element<HTMLInputElement>("reverse").checked),
+      ...(shape === openShape ? {} : { corner: corner.value }),
+      reverse: Number(reverse.checked),
+      ...(copy.checked ? { copy: 1 } : {}),
     });
     render();
   }
   onPill("shape", (i) => {
     shape = i;
-    corners();
+    chooseShape();
     update();
   });
-  corners();
-  select("corner").value = String(initial(params, "corner", geom[shape].length));
-  element<HTMLInputElement>("reverse").checked = Boolean(initial(params, "reverse", 2));
-  select("corner").onchange = update;
-  element<HTMLInputElement>("reverse").onchange = update;
+  chooseShape();
+  if (shape !== openShape) {
+    corner.value = String(initial(params, "corner", geom[shape].length));
+    copy.checked = Boolean(initial(params, "copy", 2));
+  }
+  reverse.checked = Boolean(initial(params, "reverse", 2));
+  corner.onchange = reverse.onchange = copy.onchange = update;
   render();
 }
 

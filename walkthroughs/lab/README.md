@@ -1,13 +1,14 @@
-# Nine engineering walkthroughs
+# Ten engineering walkthroughs
 
 Change an input and inspect the result. The viewer is a single offline HTML file built from TypeScript. Each chapter links to the implementation, the upstream discussion and the tests.
 
 ## A short tour
 
-1. **Turf** opens with a gap between two endpoints. Select **Concave**, change the starting corner and reverse the path. The original gap moves. The patched outline stays closed.
+1. **Turf** opens with a gap. Select **Copy first point to last**. Both ends now meet, yet one edge misses its target. Choose **Open step** and reverse the path to expose an error that depends on the order of the joins.
 2. **SQLFluff** opens with an `ALTER DATABASE` statement that became two commands without a parse error. Compare the actual statement text with PostgreSQL, then try **Quoted semicolon**. A command inside a quoted string is data.
 3. **math.js** shows three strings that each precede the next. Choose **Illustrative ties** to see why looking only for a strict cycle misses some errors. Edit any of the three signs to run the [order checker](../natural-order/audit.md) in the page.
 4. **MapLibre** shows a sidebar opening during a map flight. Move the sidebar to the other edge and watch the destination land on the opposite side of the center line.
+5. **Bottleneck** counts the values below the newest entry. Change the step and minimum to test a tie or a missing entry. Switch to **Linux timings** to see the cost at different window sizes.
 
 **Print brief** produces a one-page summary with links. The badges describe the linked evidence at the time of the build. Follow the discussion links for current review status.
 
@@ -28,6 +29,8 @@ The URL fragment stores the selected case and controls. Append any of these to t
 | Fragment | What to inspect |
 | --- | --- |
 | `#turf?shape=1&corner=5&reverse=1` | An offset at the last corner of a reversed concave outline |
+| `#turf?copy=1` | A shortcut that closes the gap at the wrong corner |
+| `#turf?shape=2&reverse=0` | An open line with a one-unit middle segment |
 | `#sql?case=7` | Two real commands and a semicolon inside a string |
 | `#leaflet?protocol=1&crs=0` | Switch among three coordinate systems with the same corners |
 | `#flight?width=-80&ms=20` | An 80 px sidebar opens on the right, 20 ms into a 100 ms map flight |
@@ -36,9 +39,13 @@ The URL fragment stores the selected case and controls. Append any of these to t
 | `#math?method=2` | Two ties that contradict the third comparison |
 | `#mido?marker=0&event=4` | A closed input with two readers waiting |
 | `#poly?polygon=0&precision=2` | A provably optimal circle found after two probes |
+| `#ranks?view=0&step=8&min=2` | The first result after a block changes, with three values carried over |
+| `#ranks?view=1&data=0&size=5` | Recorded timings for a 4,096-value window on random input |
 
 ## What runs in the browser
 
+- The [Turf view](src/geometry.ts) compares 20 closed outlines and two open paths from the original and revised builds. The copy shortcut is an experiment. The [distance check](src/offset.ts) projects each endpoint displacement onto the matching source edge’s right normal. [Repeat the grid experiment](../closed-line-offsets.md) for 8,640 cases.
+- The [rolling-rank model](src/rank.ts) evaluates a scan and a frequency tree in the browser. It uses a four-value window to make each step visible. The native implementation uses this approach for large windows. [Saved timings](data/rank-times.json) come from the paired Linux run described in the [walkthrough](../moving-ranks.md). The viewer never times JavaScript to estimate C performance.
 - The [comparator](src/comparison.ts) runs the same TypeScript verifier as the [exhaustive tests](../natural-order/audit.test.ts). The natural sort preset uses signs measured with math.js 15.3.0. Edited signs and the tie example are experiments.
 - The [Leaflet panel](src/geometry.ts) reads [bounding boxes](data/wms.json) from the merged commit and its parent. It draws the regions a server would return. [Replay the two revisions](../leaflet-wms.md) to check the values and the `SRS` and `CRS` parameters after each protocol switch.
 - The [Mido stepper](src/state.ts) illustrates one possible thread schedule. The independent [queue program](../rtmidi_close.py) exercises the real library.
@@ -47,7 +54,7 @@ The URL fragment stores the selected case and controls. Append any of these to t
 
 ## Verify the display and the data
 
-The [browser test](test/browser.mjs) opens the built file offline, checks for unexpected network requests and script errors, verifies all nine chapters at five widths, checks the map markers for all 70 sidebar settings and reloads edited states. It constructs all consistent three-value orders independently by assigning integer ranks, then checks all 27 choices of signs against that set. To run it with an installed Chrome, use `npm run test:browser`. Set `CHROME_PATH` to the executable if Chrome is outside the usual location.
+The [browser test](test/browser.mjs) opens the built file offline, checks for unexpected network requests and script errors, verifies all ten chapters at five widths, checks the map markers for all 70 sidebar settings and reloads edited states. It constructs all consistent three-value orders independently by assigning integer ranks, then checks all 27 choices of signs against that set. To run it with an installed Chrome, use `npm run test:browser`. Set `CHROME_PATH` to the executable if Chrome is outside the usual location.
 
 The [data tests](test/evidence.test.mjs) include independent checks of the shape coordinates, inheritance of schema rules and album transitions. To compare saved results with the libraries themselves, follow the [replay workflow](https://github.com/kfir-contributes/kfir-contributes/blob/ci/replay-public-walkthroughs/.github/workflows/replay-walkthroughs.yml) for the exact revisions and build commands. For example, after installing the sibling [math.js](../natural-order/README.md) and [Ajv](../tagged-schema/README.md) examples with `npm ci --ignore-scripts`, run
 
