@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: 78ab37b1bbd397172f96472849ff75987b2dc4ad
+          ref: 2167f9ad658b29ef03ec72a8dcd681a7c4bd8df6
           path: portfolio
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
@@ -48,16 +48,18 @@ jobs:
           fetch-depth: 2
           path: sqlfluff
           persist-credentials: false
-      - name: Replay seven SQL examples and compare 330 inputs to PostgreSQL on each revision
+      - name: Verify SQL spans and compare 330 commands to PostgreSQL on both revisions
         run: |
           git -C sqlfluff switch --detach 6f8fce85eb6109b22cb1886e396abe9c182415bb
           python -m venv "$RUNNER_TEMP/sql"
           source "$RUNNER_TEMP/sql/bin/activate"
           python -m pip install -q -e ./sqlfluff pglast==8.9
           python portfolio/walkthroughs/database_settings.py before
+          python portfolio/walkthroughs/lab/test/replay.py sqlfluff before
           python portfolio/walkthroughs/postgres_reference.py before
           git -C sqlfluff switch --detach ae54782f3d601739f96ca805d77b0bcf41f5fe54
           python portfolio/walkthroughs/database_settings.py after
+          python portfolio/walkthroughs/lab/test/replay.py sqlfluff after
           python portfolio/walkthroughs/postgres_reference.py after
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -91,7 +93,7 @@ jobs:
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
           npm test
-      - name: Check the TypeScript graph search and reproduce the math.js cycle
+      - name: Check strict cycles and tied orders against exhaustive oracles and math.js
         working-directory: portfolio/walkthroughs/natural-order
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
@@ -163,3 +165,25 @@ jobs:
           for file in original fixed; do
             grep -Fx "Transaction.query calls: cold=2, warm(200)=0, direct(200)=400, after edit=2" "$RUNNER_TEMP/$file.txt"
           done
+          uv run --no-project --python 3.12 --isolated --with "beets @ https://github.com/beetbox/beets/archive/53172a1e2ba1b4d9d038b5dc47cbbc7a947af0d7.zip" python -I -B walkthroughs/lab/test/replay.py beets before
+          uv run --no-project --python 3.12 --isolated --with "beets @ https://github.com/kfir-contributes/beets/archive/df2a5a2e3f2666ba38c9197323fa4e45c4bb52ed.zip" python -I -B walkthroughs/lab/test/replay.py beets after
+
+      - name: Verify the offline viewer against saved results and real library outputs
+        working-directory: portfolio/walkthroughs/lab
+        env:
+          GOMAXPROCS: '2'
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run check:format
+          npm test
+          node test/replay.mjs libraries
+          dist=../../../turf/packages/turf-line-offset/dist
+          node test/replay.mjs turf "$dist/before-1735.mjs" "$dist/index.js"
+          node test/replay.mjs polylabel ../../../polylabel/before.mjs ../../../polylabel/polylabel.js
+          echo "0458fae72582ccd48849bf49404c583d9a2fa32067b779af77cf6a5079acd8db  dist/index.html" | sha256sum --check
+      - name: Exercise all eight chapters offline in Chrome
+        working-directory: portfolio/walkthroughs/lab
+        run: |
+          CHROME_PATH=$(command -v google-chrome)
+          export CHROME_PATH
+          node test/browser.mjs
