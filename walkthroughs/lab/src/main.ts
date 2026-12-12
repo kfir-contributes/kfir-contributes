@@ -2,13 +2,14 @@ import chapters from "./cases.json";
 import { element, select } from "./controls.ts";
 import { turf, leaflet, poly } from "./geometry.ts";
 import { sql, ajv } from "./logic.ts";
+import { flight } from "./flight.ts";
 import { math } from "./comparison.ts";
 import { beets, mido } from "./state.ts";
 import { readRoute } from "./route.ts";
 
-const demos = { turf, sql, leaflet, beets, ajv, math, mido, poly };
+const demos = { turf, sql, leaflet, flight, beets, ajv, math, mido, poly };
 const profile = "https://github.com/kfir-contributes";
-const run = profile + "/kfir-contributes/actions/runs/48999690001";
+const run = profile + "/kfir-contributes#verification";
 const ids = chapters.map((item) => item.id);
 const menu = select("choose");
 const navigation = element("index");
@@ -73,7 +74,7 @@ function show(focus: boolean) {
     link(item.source, "Source") +
     link(item.issue, item.id === "leaflet" ? "Live PR" : "Discussion") +
     link(item.checks, "Tests") +
-    link(run, "Linux run");
+    link(run, "Verification");
   for (const [id, label, offset] of [
     ["prev", "Previous", -1],
     ["next", "Next", 1],
@@ -92,12 +93,12 @@ function show(focus: boolean) {
 const printLink = (url: string, label: string) => `<a href="${url}">${label}</a>`;
 element("printable").innerHTML =
   `<header><h1>Kfir · Open-source engineering</h1>
-<p>Eight reproducible examples in Python, TypeScript and JavaScript, checked December 12, 2026.</p>
-<p>${printLink(profile, "github.com/kfir-contributes")} &nbsp; ${printLink(run, "Combined Linux verification")}</p></header>` +
+<p>Nine reproducible examples in Python, TypeScript and JavaScript, checked December 12, 2026.</p>
+<p>${printLink(profile, "github.com/kfir-contributes")} &nbsp; ${printLink(run, "Test evidence")}</p></header>` +
   chapters
     .map(
       (item) =>
-        `<article><div><h2>${printLink(item.walk, item.name)}</h2><small>${item.lang}<br>${item.status}</small></div><div><p>${item.brief}</p><small>${printLink(item.source, "Code")} &nbsp; ${printLink(item.issue, "Upstream")}</small></div></article>`,
+        `<article><div><h2>${printLink(item.walk, item.name)}</h2><small>${item.lang}<br>${item.status}</small></div><div><p>${item.brief}</p><small>${printLink(item.source, "Code")} &nbsp; ${printLink(item.issue, "Upstream")} &nbsp; ${printLink(item.checks, "Tests")}</small></div></article>`,
     )
     .join("") +
   "<footer>Statuses reflect the linked evidence on the date above. Upstream review and merge decisions belong to the project maintainers.</footer>";

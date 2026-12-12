@@ -962,7 +962,7 @@ caption {
   }
   .print p {
     max-width: 100%;
-    line-height: 1.35;
+    line-height: 1.28;
   }
   .print article {
     display: grid;
@@ -970,7 +970,7 @@ caption {
     gap: 12pt;
     break-inside: avoid;
     border-top: 1px solid #bcccdc;
-    padding: 6pt 0;
+    padding: 5pt 0;
   }
   .print h2 {
     font-size: 12pt;
@@ -1035,4 +1035,66 @@ caption {
 }
 .cycle .code {
   overflow-wrap: anywhere;
+}
+
+.halt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 5px 14px;
+  border-bottom: 1px solid var(--line);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  padding: 14px 21px;
+}
+.halt b {
+  color: var(--orange);
+}
+.halt progress {
+  height: 10px;
+  width: 100%;
+  accent-color: var(--orange);
+}
+.flight .plot svg {
+  margin: 12px auto;
+}
+.flight small span {
+  display: block;
+  color: var(--soft);
+  font-size: 14px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 550px) {
+  .flight {
+    grid-template-columns: 1fr;
+  }
+  .flight .plot + .plot {
+    border-left: none;
+    border-top: 1px solid var(--line);
+  }
+  .flight .plot {
+    padding: 12px 16px;
+  }
+  .flight .plot svg {
+    max-height: 107px;
+    margin: 6px auto;
+  }
+  .halt {
+    padding: 11px 16px;
+    font-size: 14px;
+  }
+}
+@media (min-width: 881px) and (max-height: 900px) {
+  aside {
+    gap: 16px;
+    padding-block: 20px;
+  }
+  nav {
+    gap: 3px;
+  }
+  nav a {
+    padding-block: 7px;
+  }
 }

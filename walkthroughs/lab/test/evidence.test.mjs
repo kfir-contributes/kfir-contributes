@@ -9,11 +9,13 @@ import offsets from "../data/offsets.json" with { type: "json" };
 import settings from "../data/settings.json" with { type: "json" };
 import gaps from "../data/schemas.json" with { type: "json" };
 import comparison from "../data/comparison.json" with { type: "json" };
+import flights from "../data/flights.json" with { type: "json" };
 import circles from "../data/radii.json" with { type: "json" };
 
 test("a link can select only a known chapter and an in-range control", () => {
   const ids = cases.map((item) => item.id);
-  assert.equal(new Set(ids).size, 8);
+  assert.equal(new Set(ids).size, 9);
+  assert.equal(ids.length, 9);
   assert.equal(readRoute("#beets?steps=ml", ids).params.get("steps"), "ml");
   const unknown = readRoute("#other?mask=51", ids);
   assert.equal(unknown.index, 0);
@@ -191,4 +193,28 @@ test("each returned radius is within the requested precision of a known optimum"
       assert.ok(before > after);
     } else assert.equal(after, before);
   }
+});
+
+test("camera drift is half the sidebar width at zoom four", () => {
+  const { control, stopped, target } = flights;
+  assert.deepEqual(target, { lng: 7, lat: 47, zoom: 4 });
+  assert.deepEqual(
+    control.map((p) => p.width),
+    [-160, -80, -40, 0, 40, 80, 160],
+  );
+  const world = 512 * 2 ** target.zoom;
+  for (const row of control) {
+    const visibleCenter = (Math.max(row.width, 0) + 512 + Math.min(row.width, 0)) / 2;
+    assert.equal(row.x, 256);
+    assert.equal(((row.lng - target.lng) / 360) * world, visibleCenter - row.x);
+  }
+  assert.deepEqual(
+    stopped.map((frame) => frame.ms),
+    Array.from({ length: 10 }, (_, i) => i * 10),
+  );
+  for (const [i, frame] of stopped.entries()) {
+    assert.ok(frame.lng < target.lng && frame.lat < target.lat && frame.zoom < target.zoom);
+    if (i) assert.ok(frame.zoom > stopped[i - 1].zoom);
+  }
+  assert.deepEqual(stopped[5], { ms: 50, lng: 6.94733198, lat: 46.72539328, zoom: 3.18562734 });
 });

@@ -189,6 +189,50 @@ try {
   assert.deepEqual(await page.locator(".measure .num").allTextContents(), ["26,720", "26,720"]);
   await roundTrip("poly?polygon=3&precision=1");
 
+  await chapter("flight");
+  assert.equal(await page.locator("#readout b").innerText(), "40 px left of center");
+  // Compare both drawings with the visible interval rather than their captions.
+  const flightStates = await page.evaluate(() => {
+    const results = [];
+    const sidebar = document.querySelector("#sidebar");
+    const time = document.querySelector("#time");
+    for (const side of sidebar.options) {
+      sidebar.value = side.value;
+      sidebar.dispatchEvent(new Event("change"));
+      for (const tick of time.options) {
+        time.value = tick.value;
+        time.dispatchEvent(new Event("change"));
+        const marks = Array.from(document.querySelectorAll(".flight svg"), (svg) =>
+          Array.from(svg.querySelectorAll("circle"), (c) => Number(c.getAttribute("cx"))),
+        );
+        const query = new URLSearchParams(location.hash.split("?")[1]);
+        results.push({
+          width: Number(query.get("width")),
+          ms: Number(query.get("ms")),
+          progress: document.querySelector(".halt progress").value,
+          marks,
+        });
+      }
+    }
+    return results;
+  });
+  assert.equal(new Set(flightStates.map((s) => [s.ms, s.width].join())).size, 70);
+  for (const { width, ms, progress, marks } of flightStates) {
+    const center = 256 + width / 2;
+    assert.equal(progress, ms);
+    assert.deepEqual(marks, [
+      [center, 256],
+      [center, center],
+    ]);
+  }
+  await page.locator("#sidebar").selectOption("1");
+  await page.locator("#time").selectOption("2");
+  assert.equal(await page.locator("#readout b").innerText(), "40 px right of center");
+  await roundTrip("flight?width=-80&ms=20");
+  await chapter("flight?width=Infinity&ms=20.1");
+  assert.equal(await page.locator(".halt progress").getAttribute("value"), "50");
+  assert.equal(await page.locator("#readout b").innerText(), "40 px left of center");
+
   await chapter("beets?steps=impossible");
   assert.deepEqual(await colors(), ["Blue", "Red", "Blue"]);
   await chapter("ajv?mask=64");
@@ -196,7 +240,9 @@ try {
   await page.locator("#next").click();
   await page.waitForFunction(() => location.hash === "#math");
   assert.deepEqual(errors, []);
-  console.log("Eight chapters, 27 sign tables and 40 responsive views verified offline.");
+  console.log(
+    "Nine chapters, 70 flights, 27 sign tables and 45 responsive views verified offline.",
+  );
 } finally {
   await browser.close();
 }
