@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: 2167f9ad658b29ef03ec72a8dcd681a7c4bd8df6
+          ref: f33b1b46f7ac2bd8be05c8d9c90630daa5e958cb
           path: portfolio
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
@@ -168,6 +168,39 @@ jobs:
           uv run --no-project --python 3.12 --isolated --with "beets @ https://github.com/beetbox/beets/archive/53172a1e2ba1b4d9d038b5dc47cbbc7a947af0d7.zip" python -I -B walkthroughs/lab/test/replay.py beets before
           uv run --no-project --python 3.12 --isolated --with "beets @ https://github.com/kfir-contributes/beets/archive/df2a5a2e3f2666ba38c9197323fa4e45c4bb52ed.zip" python -I -B walkthroughs/lab/test/replay.py beets after
 
+      - name: Interrupt album path rendering in 48 schedules across three beets revisions
+        working-directory: portfolio
+        env:
+          OPENBLAS_NUM_THREADS: '1'
+          UV_CONCURRENT_BUILDS: '2'
+          UV_CONCURRENT_INSTALLS: '2'
+        run: |
+          # The first two runs must fail on known filenames, not environment errors.
+          if uv run --no-project --python 3.12 --isolated --with "beets @ https://github.com/beetbox/beets/archive/53172a1e2ba1b4d9d038b5dc47cbbc7a947af0d7.zip" python -I -B walkthroughs/album_paths.py > "$RUNNER_TEMP/path-original.txt"; then
+            echo "Expected a missing album or mixed filename on the original"
+            exit 1
+          else
+            test "$?" -eq 1
+          fi
+          cat "$RUNNER_TEMP/path-original.txt"
+          grep -Fx "12/48 schedules passed" "$RUNNER_TEMP/path-original.txt"
+          grep -F "missing album (24)" "$RUNNER_TEMP/path-original.txt"
+          grep -F "mixed fields (12)" "$RUNNER_TEMP/path-original.txt"
+          if uv run --no-project --python 3.12 --isolated --with "beets @ https://github.com/kfir-contributes/beets/archive/df2a5a2e3f2666ba38c9197323fa4e45c4bb52ed.zip" python -I -B walkthroughs/album_paths.py > "$RUNNER_TEMP/path-first.txt"; then
+            echo "Expected mixed filenames on the first fix"
+            exit 1
+          else
+            test "$?" -eq 1
+          fi
+          cat "$RUNNER_TEMP/path-first.txt"
+          grep -Fx "24/48 schedules passed" "$RUNNER_TEMP/path-first.txt"
+          grep -F "mixed fields (24)" "$RUNNER_TEMP/path-first.txt"
+          uv run --no-project --python 3.12 --isolated --with "beets @ https://github.com/kfir-contributes/beets/archive/a3d1085a9b23d3397c0c06972213f99186ba1a65.zip" python -I -B walkthroughs/album_paths.py | tee "$RUNNER_TEMP/path-fixed.txt"
+          grep -Fx "48/48 schedules passed" "$RUNNER_TEMP/path-fixed.txt"
+          uv run --no-project --python 3.12 --isolated --with "beets @ https://github.com/kfir-contributes/beets/archive/a3d1085a9b23d3397c0c06972213f99186ba1a65.zip" python -I -B walkthroughs/album_cache.py | tee "$RUNNER_TEMP/item-fixed.txt"
+          grep -Fx "1010/1010 orders passed" "$RUNNER_TEMP/item-fixed.txt"
+          grep -Fx "Transaction.query calls: cold=2, warm(200)=0, direct(200)=400, after edit=2" "$RUNNER_TEMP/item-fixed.txt"
+          uv run --no-project --python 3.12 --isolated --with "beets @ https://github.com/kfir-contributes/beets/archive/a3d1085a9b23d3397c0c06972213f99186ba1a65.zip" python -I -B walkthroughs/lab/test/replay.py beets after
       - name: Verify the offline viewer against saved results and real library outputs
         working-directory: portfolio/walkthroughs/lab
         env:
