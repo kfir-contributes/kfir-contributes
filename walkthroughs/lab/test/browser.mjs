@@ -397,6 +397,42 @@ try {
   await page.locator("#event").selectOption("4");
   assert.equal(await page.locator(".race .warn").count(), 2);
   await roundTrip("mido?marker=0&event=4");
+  await page.getByRole("button", { name: "Callback", exact: true }).click();
+  const midiRows = page.locator(".race .parts");
+  for (const version of [0, 1, 2]) {
+    await page.locator("#revision").selectOption(String(version));
+    for (let stop = 0; stop < 4; stop++) {
+      await page.locator("#stop").selectOption(String(stop));
+      const notes = ["Note 1", "Note 2", "Note 3", "Note 4"];
+      const heard = version === 2 ? notes.slice(0, stop + 1) : notes.slice();
+      if (version === 1) heard.push("Close marker");
+      const pending = version === 2 ? notes.slice(stop + 1) : [];
+      assert.deepEqual(await midiRows.nth(0).locator(".part").allTextContents(), heard);
+      assert.deepEqual(
+        await midiRows.nth(1).locator(".part").allTextContents(),
+        pending.length ? pending : ["No notes"],
+      );
+      assert.equal(await midiRows.nth(2).locator(".warn").count(), version === 2 ? 0 : 1);
+    }
+  }
+  await page.locator("#stop").selectOption("1");
+  await roundTrip("mido?mode=1&revision=2&stop=1");
+  await page.locator("#revision").selectOption("1");
+  for (const width of [1360, 960, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    const overflow = await page.evaluate(() => {
+      const stage = document.querySelector("#stage");
+      return Math.max(
+        document.documentElement.scrollWidth - innerWidth,
+        stage.scrollWidth - stage.clientWidth,
+      );
+    });
+    assert.ok(overflow <= 1, "MIDI callback at " + width);
+  }
+  await page.getByRole("button", { name: "Readers", exact: true }).click();
+  await page.locator("#event").selectOption("4");
+  assert.equal(await page.locator(".race .pass").count(), 3);
+  await page.setViewportSize({ width: 1200, height: 900 });
   await chapter("poly");
   await page.locator("#polygon").selectOption("3");
   await page.locator("#precision").selectOption("1");
@@ -455,7 +491,7 @@ try {
   await page.waitForFunction(() => location.hash === "#math");
   assert.deepEqual(errors, []);
   console.log(
-    "Eleven chapters, 70 flights, 27 sign tables, 1,024 gap patterns, 32 token settings and 65 responsive views verified offline.",
+    "Eleven chapters, 70 flights, 27 sign tables, 1,024 gap patterns, 32 token settings, 12 callback traces and 70 responsive views verified offline.",
   );
 } finally {
   await browser.close();

@@ -179,15 +179,15 @@
     "icon": "M4 4V20M10 4V20M16 4V20M4 9H10M10 15H16M16 9H21",
     "title": "Who wakes a blocked reader?",
     "lead": "A thread waiting on an empty MIDI queue cannot check a closed flag until it wakes up. Closing the device removes the very event it was waiting for.",
-    "lesson": "Mark the port closed, then append a private marker after any waiting notes. A reader that gets the marker puts it back so the other reader can wake too.",
-    "proof": "A simulated device exercised 600 shutdowns at different points in the message flow. All 2,985 queued notes arrived exactly once, and both readers exited in every run.",
-    "limit": "The stepper is one possible schedule. Thread order can vary. The test used a simulated input, so it does not establish hardware-driver behavior.",
-    "walk": "https://github.com/kfir-contributes/kfir-contributes/blob/880f58e4660ec0d5e552f1d37d9f8f7ca9edbffa/walkthroughs/rtmidi-close.md",
-    "source": "https://github.com/kfir-contributes/mido/commit/c1cd9e1af5c45e22f6a38540466d5d03c2450609",
+    "lesson": "Place a private marker behind pending notes. Each waiting reader passes it on. If a callback closes the port, delivery must stop before it consumes that marker.",
+    "proof": "Both readers exited in 600 shutdowns and all 2,985 notes arrived exactly once. The revised callback also stopped at the right note in all 136 closing cases.",
+    "limit": "The readers illustrate one possible schedule. Callback results come from Mido running with a simulated device. No physical MIDI hardware was used.",
+    "walk": "https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/rtmidi-close.md",
+    "source": "https://github.com/kfir-contributes/mido/compare/d261ee41db32717fb73dfaa14162159fb6529ef5...d0fca4224ed522f59aafd901b7ba0ad239399ce9",
     "issue": "https://github.com/mido/mido/issues/332",
-    "checks": "https://github.com/kfir-contributes/kfir-contributes/blob/880f58e4660ec0d5e552f1d37d9f8f7ca9edbffa/walkthroughs/rtmidi_close.py",
+    "checks": "https://github.com/kfir-contributes/mido/blob/d0fca4224ed522f59aafd901b7ba0ad239399ce9/tests/backends/test_rtmidi.py#L54-L115",
     "brief": "Closing a MIDI input could strand waiting readers. A queue marker woke both readers through 600 simulated shutdowns. All 2,985 queued notes arrived exactly once.",
-    "hint": "Compare the second waiting read with and without the close marker. Then go back to the point where the notes are still in the queue."
+    "hint": "In Readers, toggle the marker at the last step. In Callback, close on note 2 and switch from First patch to Revised."
   },
   {
     "id": "poly",

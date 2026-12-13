@@ -529,6 +529,9 @@ caption {
 .cycle .code {
   text-align: left;
 }
+#midi-fields {
+  display: contents;
+}
 .race {
   padding: 23px;
 }

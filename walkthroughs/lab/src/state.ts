@@ -1,6 +1,7 @@
-import { bar, stage, setCaption, choice, pills, onPill, select } from "./controls.ts";
+import { bar, element, stage, setCaption, choice, pills, onPill, select } from "./controls.ts";
 import { initial, saveOptions } from "./route.ts";
 import traces from "../data/albums.json";
+import callbacks from "../data/midi-callbacks.json";
 
 // Keys encode operation prefixes. Each captured value contains the saved and
 // loaded IDs, direct album color, original result, and patched result, in order.
@@ -109,29 +110,49 @@ export function beets(params: URLSearchParams) {
 }
 
 export function mido(params: URLSearchParams) {
+  let mode = initial(params, "mode", 2);
   let withMarker = initial(params, "marker", 2, 1);
-  bar.innerHTML =
-    pills("marker", "Closing behavior", ["Original", "Patch"], withMarker) +
-    choice(
-      "event",
-      "Step",
-      [
-        "Two notes waiting",
-        "Port closes",
-        "Notes delivered",
-        "First waiting read",
-        "Second waiting read",
-      ],
-      initial(params, "event", 5, 3),
-    );
+  let step = initial(params, "event", 5, 3);
+  let revision = initial(params, "revision", 3, 1);
+  let stop = initial(params, "stop", 4, 1);
+
   const part = (msg: string, style = "") =>
     '<span class="part ' + style + '">' + msg + "</span>";
-  function render() {
-    const n = +select("event").value;
+  const label = (name: string, items: string) =>
+    '<div class="flowrow"><b>' + name + '</b><div class="parts">' + items + "</div></div>";
+
+  function callback() {
+    const versions = [callbacks.original, callbacks.first, callbacks.revised];
+    const result = versions[revision][stop];
+    const heard = result.heard.map((note) =>
+      note === "marker"
+        ? part("Close marker", "warn")
+        : part("Note " + note, Number(note) > stop + 1 ? "warn" : "pass"),
+    );
+    const pending = result.pending.map((note) => part("Note " + note));
+    const driver = result.reinstalled
+      ? part("Tried to register after deletion", "warn")
+      : part("No calls after deletion", "pass");
+    const summary = [
+      "The loop keeps delivering notes even if the callback closes the port.",
+      "The loop gives the private marker to the callback. Readers can miss the shutdown signal.",
+      "Delivery stops when the callback closes the port. Readers can still pick up the marker.",
+    ][revision];
+    stage.innerHTML =
+      '<div class="race">' +
+      label("Handler", heard.join("")) +
+      label("Remaining", pending.join("") || part("No notes")) +
+      label("Driver", driver) +
+      "<p>" +
+      summary +
+      "</p></div>";
+    setCaption("Four notes queued", "Close on note " + (stop + 1));
+  }
+
+  function readers() {
+    const n = step;
     const q = n < 2 ? [part("Note on"), part("Note off")] : [];
     if (n > 0 && withMarker) q.push(part("Close marker", "pass"));
-    const label = (s: string, x: string) =>
-      '<div class="flowrow"><b>' + s + '</b><div class="parts">' + x + "</div></div>";
     const reader = (i: number) => {
       if (n < 2) return part("Ready");
       if (n === 2) return part(i ? "Read note off" : "Read note on");
@@ -163,13 +184,63 @@ export function mido(params: URLSearchParams) {
     setCaption("Illustrative schedule", n ? "Device closed" : "Device open");
   }
   function update() {
-    saveOptions({ marker: withMarker, event: select("event").value });
-    render();
+    if (mode) {
+      saveOptions({ mode, revision, stop });
+      callback();
+    } else {
+      saveOptions({ marker: withMarker, event: step });
+      readers();
+    }
   }
-  onPill("marker", (i) => {
-    withMarker = i;
+
+  function controls() {
+    const fields = element("midi-fields");
+    if (mode) {
+      fields.innerHTML =
+        choice("revision", "Version", ["Original", "First patch", "Revised"], revision) +
+        choice("stop", "Close on", ["Note 1", "Note 2", "Note 3", "Note 4"], stop);
+      select("revision").onchange = () => {
+        revision = +select("revision").value;
+        update();
+      };
+      select("stop").onchange = () => {
+        stop = +select("stop").value;
+        update();
+      };
+    } else {
+      fields.innerHTML =
+        pills("marker", "Closing behavior", ["Original", "Patch"], withMarker) +
+        choice(
+          "event",
+          "Step",
+          [
+            "Two notes waiting",
+            "Port closes",
+            "Notes delivered",
+            "First waiting read",
+            "Second waiting read",
+          ],
+          step,
+        );
+      onPill("marker", (i) => {
+        withMarker = i;
+        update();
+      });
+      select("event").onchange = () => {
+        step = +select("event").value;
+        update();
+      };
+    }
+  }
+  bar.innerHTML =
+    pills("scenario", "MIDI example", ["Readers", "Callback"], mode) +
+    '<div id="midi-fields"></div>';
+  onPill("scenario", (i) => {
+    mode = i;
+    controls();
     update();
   });
-  select("event").onchange = update;
-  render();
+  controls();
+  if (mode) callback();
+  else readers();
 }

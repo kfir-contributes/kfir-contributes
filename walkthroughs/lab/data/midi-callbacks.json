@@ -1,0 +1,135 @@
+{
+  "original": [
+    {
+      "heard": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "pending": [],
+      "reinstalled": true
+    },
+    {
+      "heard": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "pending": [],
+      "reinstalled": true
+    },
+    {
+      "heard": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "pending": [],
+      "reinstalled": true
+    },
+    {
+      "heard": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "pending": [],
+      "reinstalled": true
+    }
+  ],
+  "first": [
+    {
+      "heard": [
+        1,
+        2,
+        3,
+        4,
+        "marker"
+      ],
+      "pending": [],
+      "reinstalled": true
+    },
+    {
+      "heard": [
+        1,
+        2,
+        3,
+        4,
+        "marker"
+      ],
+      "pending": [],
+      "reinstalled": true
+    },
+    {
+      "heard": [
+        1,
+        2,
+        3,
+        4,
+        "marker"
+      ],
+      "pending": [],
+      "reinstalled": true
+    },
+    {
+      "heard": [
+        1,
+        2,
+        3,
+        4,
+        "marker"
+      ],
+      "pending": [],
+      "reinstalled": true
+    }
+  ],
+  "revised": [
+    {
+      "heard": [
+        1
+      ],
+      "pending": [
+        2,
+        3,
+        4
+      ],
+      "reinstalled": false
+    },
+    {
+      "heard": [
+        1,
+        2
+      ],
+      "pending": [
+        3,
+        4
+      ],
+      "reinstalled": false
+    },
+    {
+      "heard": [
+        1,
+        2,
+        3
+      ],
+      "pending": [
+        4
+      ],
+      "reinstalled": false
+    },
+    {
+      "heard": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "pending": [],
+      "reinstalled": false
+    }
+  ]
+}
