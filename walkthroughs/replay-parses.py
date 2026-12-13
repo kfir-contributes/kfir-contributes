@@ -10,9 +10,10 @@ from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
 ORIGINAL = "70bc2f773a047b2212e5af45771e9852b07e73f3"
-PATCH = "14b126b71099959fdf9abbb1853bb470d97d5979"
-CHECKS = "a08f923c1369815f80da590e5dd80d3195ffecd8"
-DIGEST = "9fe06d398113b9e68c3d7f98498bd8da6eb3eeb21685eee0d68423880f7818d0"
+PREVIOUS = "14b126b71099959fdf9abbb1853bb470d97d5979"
+PATCH = "f52c0fc43a1ff39622210acc8ecab521a435d507"
+CHECKS = "1fd8f0e520b981f999256e9a64ddcd3168c80b88"
+DIGEST = "e8f48136bad153ab47623f630ad56bdbbb5895a0a277e02f2c3a30c37cf9e5d5"
 DATA = Path(__file__).with_name("lab") / "data" / "parse-counts.json"
 
 
@@ -29,16 +30,24 @@ def main():
 
     # Each process imports a single library revision, including its package data.
     # Extract only the library. No installed copy or Git branch switch is needed.
-    assert git(args.repo, "rev-parse", PATCH + "~5").decode().strip() == ORIGINAL
+    assert git(args.repo, "rev-parse", PATCH + "^").decode().strip() == PREVIOUS
+    assert git(args.repo, "rev-parse", PATCH + "~6").decode().strip() == ORIGINAL
     code = git(args.repo, "show", CHECKS + ":.github/check_repetitions.py")
     assert hashlib.sha256(code).hexdigest() == DIGEST
     rows = json.loads(DATA.read_text(encoding="utf-8"))
     assert len(rows) == 8
+    saved = json.loads(DATA.with_name("token-trees.json").read_text(encoding="utf-8"))
+    assert len(saved) == 32
+    token_script = Path(__file__).with_name("parse-tokens.py")
     digests = []
     with TemporaryDirectory() as tmp:
         check = Path(tmp) / "check_repetitions.py"
         check.write_bytes(code)
-        for label, revision in [("before", ORIGINAL), ("after", PATCH)]:
+        for label, revision, column in [
+            ("before", ORIGINAL, "original"),
+            ("intermediate", PREVIOUS, "previous"),
+            ("after", PATCH, "patch"),
+        ]:
             root = Path(tmp) / label
             archive = root.with_suffix(".zip")
             archive.write_bytes(git(args.repo, "archive", "--format=zip", revision, "lark"))
@@ -46,7 +55,23 @@ def main():
                 for name in source.namelist():
                     assert (root / name).resolve().is_relative_to((root / "lark").resolve())
                 source.extractall(root)
+            # Match each output to its choices and declaration order, including
+            # cases in which the previous version duplicated a visible token.
+            observed_trees = json.loads(subprocess.check_output(
+                [sys.executable, "-IB", str(token_script), str(root)], timeout=60
+            ))
+            expected_trees = [
+                dict(left=r["left"], right=r["right"], first=r["first"], tree=r[column])
+                for r in saved
+            ]
+            assert observed_trees == expected_trees, column
             cmd = [sys.executable, "-IB", str(check), str(root)]
+            if label == "intermediate":
+                output = subprocess.check_output(cmd + ["--before-filters"], text=True, timeout=120)
+                assert "Single-token visibility: 1440/2916" in output
+                assert "Paired-token visibility: 144/576" in output
+                print(output, end="")
+                continue
             if label == "before":
                 cmd.append("--baseline")
             output = subprocess.check_output(cmd, text=True, timeout=180)
@@ -64,13 +89,19 @@ def main():
             matches = re.findall(r"^LALR rules and outcomes: ([0-9a-f]{64})$", output, re.M)
             assert len(matches) == 1
             digests.append(matches[0])
+            if label == "before":
+                assert "Single-token visibility: 2376/2916" in output
+                assert "Paired-token visibility: 432/576" in output
             if label == "after":
+                assert "Single-token visibility: 2916/2916" in output
+                assert "Paired-token visibility: 576/576" in output
                 assert "Tree, position and rejection comparisons passed: 4800" in output
                 assert "Shared-prefix comparisons passed: 3630" in output
                 assert "Required-suffix comparisons passed: 1815" in output
                 assert "Reconstruction round trips passed: 16" in output
     assert len(digests) == 2 and digests[0] == digests[1]
     print("The two LALR runs matched on generated rules and 48,400 input outcomes.")
+    print("All 96 token trees match three Lark revisions and three Earley lexers.")
     print("All 48 saved values match Lark on the two pinned revisions.")
 
 

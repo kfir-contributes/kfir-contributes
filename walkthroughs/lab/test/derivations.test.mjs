@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { forms, lengths, trace, routeCount } from "../src/derivations.ts";
+import { forms, lengths, trace, routeCount, tokenTree } from "../src/derivations.ts";
 import counts from "../data/parse-counts.json" with { type: "json" };
 
 test("a path can select only a recorded case and a legal route", () => {
@@ -50,4 +50,29 @@ test("all valid routes preserve the letters, including when paths look identical
     }
   }
   assert.equal(routes, 1028);
+});
+
+test("all 96 saved token trees reflect their rule and declaration order", () => {
+  const kept = ["", "a", "b", "ab"];
+  let different = 0;
+  for (let left = 0; left < 4; left++) {
+    for (let right = 0; right < 4; right++) {
+      for (const first of [0, 1]) {
+        const reading = tokenTree(left, right, first);
+        const desired = [kept[left], kept[right]];
+        const shared = desired[first];
+        assert.deepEqual(reading.expected, desired);
+        assert.deepEqual(reading.original, desired);
+        assert.deepEqual(reading.patch, desired);
+        assert.deepEqual(reading.previous, [shared, shared]);
+        if (reading.previous.some((value, i) => value !== desired[i])) different++;
+      }
+    }
+  }
+  assert.equal(different, 24);
+  for (const invalid of [-1, 4, NaN, 0.5]) {
+    assert.throws(() => tokenTree(invalid, 0, 1), RangeError);
+    assert.throws(() => tokenTree(1, invalid, 0), RangeError);
+    assert.throws(() => tokenTree(2, 3, invalid), RangeError);
+  }
 });

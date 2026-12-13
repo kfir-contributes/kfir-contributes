@@ -1,4 +1,5 @@
 import counts from "../data/parse-counts.json" with { type: "json" };
+import trees from "../data/token-trees.json" with { type: "json" };
 
 export const forms = ["Empty steps", "Two rules", "Both"];
 export const lengths = counts.map((row) => String(row.input.length));
@@ -24,4 +25,19 @@ export function trace(size: number, form: number, path: number) {
     return { letter, right: Boolean(path & bit), alternate: form === 0 ? null : path ^ bit };
   });
   return { before: before[form], after: after[form], input, steps, routes };
+}
+
+export const order = ["Left first", "Right first"];
+
+// Bits 0 and 1 indicate named tokens A and B. A quoted literal consumes
+// the same character but normally leaves no child in the output tree.
+export function tokenTree(left: number, right: number, first: number) {
+  if (first !== 0 && first !== 1) throw new RangeError("Unknown declaration order");
+  const row = trees.find(
+    (item) =>
+      item.left === left && item.right === right && item.first === (first ? "right" : "left"),
+  );
+  if (!row) throw new RangeError("Unknown pair of rules");
+  const visible = (mask: number) => (mask & 1 ? "a" : "") + (mask & 2 ? "b" : "");
+  return { ...row, expected: [visible(left), visible(right)] };
 }

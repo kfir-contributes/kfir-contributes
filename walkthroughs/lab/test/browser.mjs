@@ -195,6 +195,72 @@ try {
   assert.equal(await page.locator(".parse-track button").count(), 0);
   await roundTrip("lark?form=0&size=7&path=0");
 
+  await page.getByRole("button", { name: "Tokens", exact: true }).click();
+  assert.deepEqual(await countOutputs(), ["a · b", "a · a", "a · b"]);
+  const declaration = page.locator("#rule-order");
+  await declaration.selectOption({ label: "Right first" });
+  assert.deepEqual(await countOutputs(), ["a · b", "b · b", "a · b"]);
+  await roundTrip("lark?form=3&left=1&right=2&order=1");
+  await page.locator("#keep-0").press("Space");
+  assert.equal(await page.evaluate(() => document.activeElement.id), "keep-0");
+  assert.deepEqual(await countOutputs(), ["– · b", "b · b", "– · b"]);
+  await page.locator("#keep-1").click();
+  assert.equal(await page.locator("#readout b").innerText(), "Same output");
+  await roundTrip("lark?form=3&left=2&right=2&order=1");
+  const pairs = await page.evaluate(() => {
+    const menu = document.getElementById("rule-order");
+    const rows = [];
+    for (const option of menu.options) {
+      menu.value = option.value;
+      menu.dispatchEvent(new Event("change"));
+      for (let i = 0; i < 16; i++) {
+        if (i) document.getElementById("keep-" + Math.log2(i & -i)).click();
+        const query = new URLSearchParams(location.hash.split("?")[1]);
+        const outputs = [...document.querySelectorAll(".parse-counts output")];
+        rows.push({
+          left: Number(query.get("left")),
+          right: Number(query.get("right")),
+          order: Number(query.get("order")),
+          actual: outputs.map((row) => row.textContent),
+        });
+      }
+    }
+    return rows;
+  });
+  assert.equal(new Set(pairs.map((p) => [p.left, p.right, p.order].join())).size, 32);
+  for (const pair of pairs) {
+    const names = ["–", "a", "b", "ab"];
+    const sides = [names[pair.left], names[pair.right]];
+    const shared = sides[pair.order];
+    assert.deepEqual(pair.actual, [
+      sides.join(" · "),
+      shared + " · " + shared,
+      sides.join(" · "),
+    ]);
+  }
+  await chapter("lark?form=3&left=3&right=3&order=0");
+  await page.waitForFunction(
+    () =>
+      document.querySelector("#rule-order").value === "0" &&
+      document.querySelector(".parse-counts output").textContent === "ab · ab",
+  );
+  for (const width of [1360, 960, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    assert.ok(
+      await page.evaluate(() => {
+        const table = document.querySelector(".parse-counts");
+        const stage = document.getElementById("stage");
+        return (
+          document.documentElement.scrollWidth <= innerWidth + 1 &&
+          stage.scrollWidth <= stage.clientWidth + 1 &&
+          Array.from(table.children).every((c) => c.scrollWidth <= c.clientWidth + 1)
+        );
+      }),
+      "Tokens at " + width,
+    );
+  }
+  await page.setViewportSize({ width: 1200, height: 900 });
+
   await chapter("sql");
   assert.deepEqual(await page.locator(".flow .part").allTextContents(), [
     "ALTER DATABASE db",
@@ -389,7 +455,7 @@ try {
   await page.waitForFunction(() => location.hash === "#math");
   assert.deepEqual(errors, []);
   console.log(
-    "Eleven chapters, 70 flights, 27 sign tables, 1,024 gap patterns and 60 responsive views verified offline.",
+    "Eleven chapters, 70 flights, 27 sign tables, 1,024 gap patterns, 32 token settings and 65 responsive views verified offline.",
   );
 } finally {
   await browser.close();
