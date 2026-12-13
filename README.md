@@ -2,7 +2,7 @@
 
 [Leaflet merged a JavaScript fix for map requests](https://github.com/Leaflet/Leaflet/pull/10691). [Turf #3224](https://github.com/Turfjs/turf/pull/3224) addresses a geometry error in TypeScript. A [Python and C patch on a Bottleneck fork](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/moving-ranks.md) reduced one rolling-rank benchmark from 317 ms to 7.39 ms.
 
-**[Download eleven interactive examples (ZIP)](https://github.com/kfir-contributes/kfir-contributes/archive/3a23e7781536c5e69ba656bd6b5746866a4877fa.zip)** · [Quick tour](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/lab/README.md) · [Source and verification](#verification)
+**[Download eleven interactive examples (ZIP)](https://github.com/kfir-contributes/kfir-contributes/archive/019289e858522428ac7287035ec882082a7dccc3.zip)** · [Quick tour](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/lab/README.md) · [Source and verification](#verification)
 
 Extract the archive and open `index.html`. Change an input to compare the results offline. **Print brief** gives you a one-page summary with links to code and tests.
 
@@ -44,17 +44,19 @@ A later version passed the counting tests but could still hide the wrong letters
 
 ## Bottleneck · Reusing a moving window
 
-**Tested fork patch** · Python and C · [Issue #466](https://github.com/pydata/bottleneck/issues/466) · [Patch, tests and benchmark](https://github.com/kfir-contributes/bottleneck/compare/e369acbfaeb3bf4c84864a8613f7b1271fb39b74...83525909d6e4233044c7f4242e32fe97593d07e4) · [Linux measurements](https://github.com/kfir-contributes/bottleneck/actions/runs/49038880886) · [Project CI](https://github.com/kfir-contributes/bottleneck/actions/runs/49039483020)
+**Tested fork patch** · Python and C · [Issue #466](https://github.com/pydata/bottleneck/issues/466) · [Patch, tests and benchmark](https://github.com/kfir-contributes/bottleneck/compare/e369acbfaeb3bf4c84864a8613f7b1271fb39b74...00ff2ff104e75cfaeb5f3225b6c8a88d623af144) · [Timing study](https://github.com/kfir-contributes/bottleneck/actions/runs/49038880886) · [Project CI](https://github.com/kfir-contributes/bottleneck/actions/runs/49050199701)
 
 With a 4,096-value window, a one-position shift could trigger 4,095 repeated comparisons. The patch sorts overlapping blocks and updates counts in a Fenwick tree. Scratch space grows with the window size.
 
 [![A Linux benchmark with 32,768 inputs and a 4,096-value window. The random case fell from 317.029 ms to 7.388 ms.](https://raw.githubusercontent.com/kfir-contributes/kfir-contributes/showcase/walkthroughs/rank-times.svg)](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/moving-ranks.md)
 
-Two more Linux builds repeated the random benchmark. The time fell from [351.89 to 8.18 ms](https://github.com/kfir-contributes/kfir-contributes/actions/runs/49040861377/job/150846667973) and from [315.89 to 7.29 ms](https://github.com/kfir-contributes/kfir-contributes/actions/runs/49041255711/job/150847955724).
+Two Linux builds repeated the original benchmark, going from [351.89 to 8.18 ms](https://github.com/kfir-contributes/kfir-contributes/actions/runs/49040861377/job/150846667973) and from [315.89 to 7.29 ms](https://github.com/kfir-contributes/kfir-contributes/actions/runs/49041255711/job/150847955724).
 
-Across 720 arrays, the two C implementations agreed on **3,623,724 outputs**. A separate [float32 test](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/moving-ranks.md#what-could-break) found a rounding error in the original. Integer counts recovered the exact maximum.
+**Can later data change an earlier rank?** Appending 125 readings switched algorithms and [changed seven of twelve earlier answers](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/moving-ranks.md#can-later-values-change-an-earlier-rank). One window contained only zeroes. Its rank went from missing to slightly negative. Keeping counts exact restored zero in both runs.
 
-**When can the sort be skipped?** Require all 4,096 values and place a gap every 4,096 positions. No window qualifies. Space the gaps 4,097 positions apart and seven windows qualify in 32,768 values. The [walkthrough](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/moving-ranks.md#when-a-block-needs-no-sorting) shows how to tell the difference and where the original is faster. [Timing data](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/lab/data/rank-times.json) · [23 boundary cases](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/lab/data/rank-limits.csv) · [Instrumented tests](https://github.com/kfir-contributes/bottleneck/actions/runs/49038880886/job/150840239092)
+The [revised build](https://github.com/kfir-contributes/bottleneck/actions/runs/49049726660/job/150875613396) matched **3,623,724 outputs** on 720 arrays and passed all 399 wide-window checks against exact fractions. In that run the original took 342.59 ms and the revised patch took 8.25 ms.
+
+**When can the sort be skipped?** Require all 4,096 values and place a gap every 4,096 positions. No window qualifies. Space the gaps 4,097 positions apart and seven windows qualify in 32,768 values. The [walkthrough](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/moving-ranks.md#when-a-block-needs-no-sorting) shows how to tell the difference and where the original is faster. [Timing data](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/lab/data/rank-times.json) · [23 boundary cases](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/lab/data/rank-limits.csv) · [Instrumented tests](https://github.com/kfir-contributes/bottleneck/actions/runs/49049726660/job/150875613093)
 
 ## math.js · A sorting cycle in three strings
 
@@ -139,12 +141,12 @@ Polylabel searches for the largest circle that fits in a polygon. A 32 × 2 rect
 
 ## Verification
 
-[Linux results for all eleven examples](https://github.com/kfir-contributes/kfir-contributes/actions/runs/49046998645) · [Exact revisions and commands](https://github.com/kfir-contributes/kfir-contributes/blob/2d04c973dc0c1e82c1da99e6c207aa745a305b98/.github/workflows/replay-walkthroughs.yml) · [Viewer source](https://github.com/kfir-contributes/kfir-contributes/tree/b6f566889fec7a0b8882618e03c01a41a59c726f/walkthroughs/lab)
+[Linux results for all eleven examples](https://github.com/kfir-contributes/kfir-contributes/actions/runs/49051604071) · [Exact revisions and commands](https://github.com/kfir-contributes/kfir-contributes/blob/dddb257a335578aea3654a1ca9c8cd6aadd7847b/.github/workflows/replay-walkthroughs.yml) · [Viewer source](https://github.com/kfir-contributes/kfir-contributes/tree/d2b073ec5888a37cb15557fc14b9beb33f7a1a36/walkthroughs/lab)
 
-The Linux jobs rebuild the viewer, test it offline and run the examples against pinned source revisions. The rank benchmark compares the patch with the original scan, an earlier revision and pandas. Its timings vary between runs. To verify the download, compare the SHA-256 of the extracted `index.html` with the value below.
+The Linux jobs rebuild the viewer, test it offline and run the examples against pinned source revisions. The rolling-rank checks compile four revisions, compare the saved outputs and time the same input with pandas. Timings vary between runs. To verify the download, compare the SHA-256 of the extracted `index.html` with the value below.
 
 ```text
-f6177ea73571b6ecddb2df79d4c5ed437d2dbf2dcc1e184a25771bca5f365877
+a950d82a71bbe7778e615ecb748c6fde19ab04a1a06d977fe142805811727929
 ```
 
 <details>
