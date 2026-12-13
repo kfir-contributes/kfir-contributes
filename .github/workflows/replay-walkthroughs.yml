@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: b6f566889fec7a0b8882618e03c01a41a59c726f
+          ref: d2b073ec5888a37cb15557fc14b9beb33f7a1a36
           path: portfolio
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
@@ -243,7 +243,7 @@ jobs:
           dist=../../../turf/packages/turf-line-offset/dist
           node test/replay.mjs turf "$dist/before-1735.mjs" "$dist/index.js"
           node test/replay.mjs polylabel ../../../polylabel/before.mjs ../../../polylabel/polylabel.js
-          echo "f6177ea73571b6ecddb2df79d4c5ed437d2dbf2dcc1e184a25771bca5f365877  dist/index.html" | sha256sum --check
+          echo "a950d82a71bbe7778e615ecb748c6fde19ab04a1a06d977fe142805811727929  dist/index.html" | sha256sum --check
       - name: Exercise all eleven chapters offline in Chrome
         working-directory: portfolio/walkthroughs/lab
         run: |
@@ -292,13 +292,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: b6f566889fec7a0b8882618e03c01a41a59c726f
+          ref: d2b073ec5888a37cb15557fc14b9beb33f7a1a36
           path: portfolio
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: kfir-contributes/bottleneck
-          ref: 4fc8633c48af84673a59048b11e152259940551c
+          ref: 0f219407bdad5e2863e42c039edaeeb9129997bc
           fetch-depth: 0
           path: measurements
           persist-credentials: false
@@ -310,33 +310,43 @@ jobs:
         working-directory: measurements
         run: |
           parent=e369acbfaeb3bf4c84864a8613f7b1271fb39b74
-          patch=83525909d6e4233044c7f4242e32fe97593d07e4
+          patch=00ff2ff104e75cfaeb5f3225b6c8a88d623af144
+          previous=83525909d6e4233044c7f4242e32fe97593d07e4
           prior=bfaab7e6f050cfb3e19461503b96b904300e24a4
-          test "$(git rev-parse "$patch^")" = "$prior"
+          test "$(git rev-parse "$patch^")" = "$previous"
+          test "$(git rev-parse "$previous^")" = "$prior"
           test "$(git rev-parse "$prior^")" = "$parent"
           git diff --exit-code "$patch" HEAD -- . ':!.github'
           test "$(git diff --name-only "$parent" "$patch" | wc -l)" -eq 3
           python - <<'PY'
           from pathlib import Path
           import json, subprocess
-          record = json.loads(Path('../portfolio/walkthroughs/lab/data/rank-times.json').read_text())
+          data = Path('../portfolio/walkthroughs/lab/data')
+          timing = json.loads((data / 'rank-times.json').read_text())
+          precision = json.loads((data / 'rank-precision.json').read_text())
           def rev(ref):
               return subprocess.check_output(['git', 'rev-parse', ref], text=True).strip()
-          assert record['measurementRevision'] == rev('HEAD')
-          assert record['candidate'] == rev('83525909d6e4233044c7f4242e32fe97593d07e4')
-          assert record['parent'] == rev(record['candidate'] + '~2')
+          assert timing['measurementRevision'] == rev('HEAD^')
+          assert timing['candidate'] == precision['previous'] == rev('83525909d6e4233044c7f4242e32fe97593d07e4')
+          assert timing['parent'] == rev(timing['candidate'] + '~2')
+          assert precision['measurementRevision'] == rev('HEAD')
+          assert precision['candidate'] == rev('HEAD^2') == rev('00ff2ff104e75cfaeb5f3225b6c8a88d623af144')
           PY
-          mkdir "$RUNNER_TEMP/upstream" "$RUNNER_TEMP/blocks"
+          mkdir "$RUNNER_TEMP/upstream" "$RUNNER_TEMP/blocks" "$RUNNER_TEMP/sparse"
+          git archive "$previous" | tar -x -C "$RUNNER_TEMP/sparse"
           git archive "$prior" | tar -x -C "$RUNNER_TEMP/blocks"
           git archive "$parent" | tar -x -C "$RUNNER_TEMP/upstream"
           uv sync --frozen --no-editable --group test
           uv pip install pandas==3.1.2
           uv pip install --target "$RUNNER_TEMP/before" --no-deps "$RUNNER_TEMP/upstream"
           uv pip install --target "$RUNNER_TEMP/prior" --no-deps "$RUNNER_TEMP/blocks"
+          uv pip install --target "$RUNNER_TEMP/previous" --no-deps "$RUNNER_TEMP/sparse"
       - name: Test sparse windows, block boundaries, wide counts and pandas agreement
         working-directory: measurements
         run: |
-          .venv/bin/python -I -B .github/rank_limits.py "$RUNNER_TEMP/before" "$RUNNER_TEMP/prior"
+          set -o pipefail
+          .venv/bin/python -I -B .github/rank_limits.py "$RUNNER_TEMP/before" "$RUNNER_TEMP/prior" "$RUNNER_TEMP/previous" | tee "$RUNNER_TEMP/precision.log"
+          .venv/bin/python -I -B ../portfolio/walkthroughs/lab/test/precision.py < "$RUNNER_TEMP/precision.log"
           .venv/bin/python -I -B .github/rank_windows.py
           .venv/bin/python -I -B .github/rank_profile.py "$RUNNER_TEMP/before"
           cd "$RUNNER_TEMP"
