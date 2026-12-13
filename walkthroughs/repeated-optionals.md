@@ -258,6 +258,24 @@ The [independent counter](https://github.com/kfir-contributes/lark/blob/d9dba641
 
 Building a second range from 1 to the maximum gave the right counts but caused rules to share the wrong token settings. The [regression test](https://github.com/kfir-contributes/lark/blob/82cdb472e72e34cef4598ae6a72c9ba8cbfdf472/tests/test_parser.py#L578-L581) reads `a-aa` and keeps only the first `a`. The revised implementation reuses the original blocks. Across 336 additional grammar cases, the ordered token text and positions stayed identical, including 144 existing mismatches. Applying #1678 separately resolved those mismatches.
 
+## When a single letter has 117 parses
+
+The [focused patch](https://github.com/kfir-contributes/lark/commit/82cdb472e72e34cef4598ae6a72c9ba8cbfdf472) handles a group of up to 50 letters. Make the letter itself optional, as in `(A?)~0..50`, and one `a` still yields **117 copies**. The compiler breaks the range into smaller rules. A block meant to account for several letters can itself match nothing, giving the parser many ways to place the same letter.
+
+A [separate fork experiment](https://github.com/kfir-contributes/lark/commit/ec92a014b4d13f21605367bf71de2866e75f0aa2) takes the empty choice out of each slot. The expression `(A?)~50` specifies 50 slots, each of which can be empty. The compiler can count occupied slots from zero to 50. One `a` now has one parse. Fifty letters fit and the parser rejects 51.
+
+Try `start: item~0..50` with `item: A?`. The answer changes. An empty item leaves a node in the tree. With three items, the letter can occupy the first, second or third. Across lengths one through 50, that gives 1 + 2 + … + 50 = **1,275 different trees**. The [control](https://github.com/kfir-contributes/lark/blob/90e6c46571e6d317d816d9896409ba00702a5f0c/.github/check_atoms.py) verified the length and occupied position of every tree before and after the change.
+
+### A count you can check by hand
+
+One [example from Lark #190](https://github.com/lark-parser/lark/issues/190) repeats the ordered fields `a? b? c? d?` between one and 100 times. Try `aab`. The second `a` has to start another block. The `b` can follow it or start another block, so there are two readings, `a | ab` and `a | a | b`.
+
+Wrap that expression in `*` and a gap can also start an entirely new group of blocks. There are now two choices at the first gap and three at the second, for **six** readings. For words too short to reach the cap, multiply the choices at each gap to get the expected count.
+
+The [independent run](https://github.com/kfir-contributes/lark/actions/runs/49069263581) tried every word of up to five letters over this alphabet, three lexer modes and three ways to repeat the expression. All **12,285** counts agreed. It also checked 3,295 cases for an optional letter and 108 cases for token text and positions. All [ten Python configurations](https://github.com/kfir-contributes/lark/actions/runs/49069263611) passed the project tests.
+
+The check for `(A?)~49` hit its 5,000-visit budget in the original simplifier. The experiment needed 157 visits for that grammar. Long sequences of independent optional fields can still be expensive to compile.
+
 ## Reproduce the measurements
 
 From the root of this portfolio, with Git and Python 3.12 available, run the following commands. This first run reproduces the viewer’s broader experiment. The comparison script verifies the source revisions and checker digests. It loads each library in a separate process, replays the nested check and compares 48 direct counts, 96 token trees and [726 grouping counts](lab/test/group-counts.py). It also compares digests of the LALR rules, positions and results. It leaves the checkout unchanged.
@@ -276,6 +294,15 @@ git -C lark-review archive 70bc2f773a047b2212e5af45771e9852b07e73f3 lark | tar -
 git -C lark-review archive d9dba641e6778463e9f710c7a37885a9d510f91f lark .github | tar -x -C "$work/focused"
 python -IB "$work/focused/.github/check_scope.py" "$work/before" upstream
 python -IB "$work/focused/.github/check_scope.py" "$work/focused" repetition
+```
+
+To check the experiment with optional slots, continue in the same shell. The control stops large expansions after 5,000 visits to the simplifier.
+
+```sh
+mkdir "$work/atoms"
+git -C lark-review archive 90e6c46571e6d317d816d9896409ba00702a5f0c lark .github | tar -x -C "$work/atoms"
+python -IB "$work/atoms/.github/check_atoms.py" "$work/before" --before
+python -IB "$work/atoms/.github/check_atoms.py" "$work/atoms"
 ```
 
 [Replay script](replay-parses.py) · [Saved counts](lab/data/parse-counts.json) · [Figure source](parse-plot.mjs) · [Interactive model](lab/src/derivations.ts) · [Route tests](lab/test/derivations.test.mjs)

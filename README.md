@@ -24,11 +24,18 @@ Offset all four sides of a rectangle by one degree. The first and last edges dri
 
 [![An open gap, a slanted side after copying the endpoint, and a correct right angle after intersecting the shifted edges.](https://raw.githubusercontent.com/kfir-contributes/kfir-contributes/showcase/walkthroughs/offset.svg)](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/closed-line-offsets.md)
 
-The patch intersects the last and first shifted segments. Keeping each segment intact also prevents a short edge from losing its direction before the next join. An [independent check](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/check-offsets.mjs) measures the signed distance at both ends of every edge. The patch passed **8,640 grid cases**. The copy shortcut failed all 3,744 closed cases.
+The patch intersects the last and first shifted segments. Keeping each segment intact also prevents a short edge from losing its direction before the next join.
+
+**The distance test missed a point sliding along a straight side.** The offset distance was right, but the first patch misplaced that point in 7,250 of 131,250 generated cases. The [revision](https://github.com/kfir-contributes/turf/commit/389ac9c8fa9824693b716ba740074bbe6c8fce53) passed them all. In **Turf → Split side**, reverse the path to see the [error the distance check missed](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/closed-line-offsets.md#can-the-right-distance-hide-a-wrong-point).
+
+<details>
+<summary>What changing the starting point revealed</summary>
+
+An [independent check](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/check-offsets.mjs) measures the signed distance at both ends of every edge. The patch passed **8,640 grid cases**. The copy shortcut failed all 3,744 closed cases.
 
 Start the same outline at a different corner. The result should stay fixed. A [second check](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/closed-line-offsets.md#does-the-starting-point-matter) tried every start on 4,096 generated outlines. All 28,594 alternate starts preserved the coordinates. [Rebuild the diagram](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/closed-line-offsets.md) · [Open-line regression](https://github.com/kfir-contributes/turf/commit/556209452942bd59769c543961aca1597477510f)
 
-**A point can still slide along a straight side.** The first patch closed the outline at the right distance but misplaced the extra point in 7,250 of 131,250 generated cases. The [revision](https://github.com/kfir-contributes/turf/commit/389ac9c8fa9824693b716ba740074bbe6c8fce53) passed them all. In **Turf → Split side**, reverse the path to see the [error the distance check missed](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/closed-line-offsets.md#can-the-right-distance-hide-a-wrong-point).
+</details>
 
 ## Lark · Which duplicate parses are real?
 
@@ -40,11 +47,18 @@ Two grammars read `abcdefgh`. Both returned 256 identical-looking trees. One gra
 
 The Earley compiler now moves the empty choice outside the repeated step. An [independent counter](https://github.com/kfir-contributes/lark/blob/d9dba641e6778463e9f710c7a37885a9d510f91f/.github/check_repetitions.py) matched 10,287 of 13,716 cases before the patch and **all 13,716 afterward**. A [second check](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/repeated-optionals.md#counting-parses-without-listing-them) counted 2<sup>1024</sup> choices in 13,312 graph nodes without listing the trees.
 
+A [separate experiment](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/repeated-optionals.md#when-a-single-letter-has-117-parses) reduced 117 copies of one parse to a single result. In the control grammar, empty items had names and positions. The experiment preserved all 1,275 distinct trees.
+
+<details>
+<summary>How nested groups, a size limit and token filtering changed the fix</summary>
+
 A harder case appeared when one repetition sat inside another. An earlier patch returned three results for `ab` and six for `aabc`. In a group where letters stay in alphabetical order, every gap in those words can split or stay together. The right answers are **two and eight**. [All 3,114 nested checks passed](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/repeated-optionals.md#why-order-changes-the-count). In the viewer, choose **Lark → Groups** and reverse `ab` to force a split.
 
 Raising the group limit from 49 to 50 made the parser report eight ways to split `aaa`. Only four are possible. The [range fix](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/repeated-optionals.md#why-the-limit-of-50-mattered) passed all 904 cases. With 51 letters and a limit of 50, it counted **2<sup>50</sup> − 1** groupings. Only the unsplit word exceeds that limit.
 
 An earlier version broke [a second parser](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/repeated-optionals.md#the-counterexample-that-changed-the-fix) on `ab`. Another changed [which letters survived](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/repeated-optionals.md#when-two-rules-read-the-same-letters). The [focused patch](https://github.com/kfir-contributes/lark/compare/70bc2f773a047b2212e5af45771e9852b07e73f3...82cdb472e72e34cef4598ae6a72c9ba8cbfdf472) avoids both regressions and leaves an existing filtering bug to [vera-rubin’s #1678](https://github.com/lark-parser/lark/pull/1678). A [four-way comparison](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/repeated-optionals.md#separating-two-fixes) verified that adding the repetition fix left **48,400 LALR results and 3,492 token checks** unchanged with or without #1678. [Run log](https://github.com/kfir-contributes/lark/actions/runs/49060215648)
+
+</details>
 
 ## Bottleneck · Reusing a moving window
 
@@ -54,13 +68,18 @@ With a 4,096-value window, a one-position shift could trigger 4,095 repeated com
 
 [![A Linux benchmark with 32,768 inputs and a 4,096-value window. The random case fell from 317.029 ms to 7.388 ms.](https://raw.githubusercontent.com/kfir-contributes/kfir-contributes/showcase/walkthroughs/rank-times.svg)](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/moving-ranks.md)
 
-Two Linux builds repeated the original benchmark, going from [351.89 to 8.18 ms](https://github.com/kfir-contributes/kfir-contributes/actions/runs/49040861377/job/150846667973) and from [315.89 to 7.29 ms](https://github.com/kfir-contributes/kfir-contributes/actions/runs/49041255711/job/150847955724).
+The [revised build](https://github.com/kfir-contributes/bottleneck/actions/runs/49049726660/job/150875613396) matched **3,623,724 outputs** on 720 arrays and passed all 399 wide-window checks against exact fractions. In that run the original took 342.59 ms and the revised patch took 8.25 ms. The original was faster when every reading was missing.
+
+<details>
+<summary>How later readings changed earlier ranks</summary>
 
 **Can later data change an earlier rank?** Appending 125 readings switched algorithms and [changed seven of twelve earlier answers](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/moving-ranks.md#can-later-values-change-an-earlier-rank). One window contained only zeroes. Its rank went from missing to slightly negative. Keeping counts exact restored zero in both runs.
 
-The [revised build](https://github.com/kfir-contributes/bottleneck/actions/runs/49049726660/job/150875613396) matched **3,623,724 outputs** on 720 arrays and passed all 399 wide-window checks against exact fractions. In that run the original took 342.59 ms and the revised patch took 8.25 ms.
+Two Linux builds repeated the original benchmark, going from [351.89 to 8.18 ms](https://github.com/kfir-contributes/kfir-contributes/actions/runs/49040861377/job/150846667973) and from [315.89 to 7.29 ms](https://github.com/kfir-contributes/kfir-contributes/actions/runs/49041255711/job/150847955724).
 
 **When can the sort be skipped?** Require all 4,096 values and place a gap every 4,096 positions. No window qualifies. Space the gaps 4,097 positions apart and seven windows qualify in 32,768 values. The [walkthrough](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/moving-ranks.md#when-a-block-needs-no-sorting) shows how to tell the difference and where the original is faster. [Timing data](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/lab/data/rank-times.json) · [23 boundary cases](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/lab/data/rank-limits.csv) · [Instrumented tests](https://github.com/kfir-contributes/bottleneck/actions/runs/49049726660/job/150875613093)
+
+</details>
 
 ## math.js · A sorting cycle in three strings
 
