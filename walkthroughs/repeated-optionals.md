@@ -1,6 +1,6 @@
 # Lark · Which duplicate parses are real?
 
-**Tested Python patch on a fork** · [Issue #1436](https://github.com/lark-parser/lark/issues/1436) · [Compiler and regression tests](https://github.com/kfir-contributes/lark/compare/70bc2f773a047b2212e5af45771e9852b07e73f3...390a7d07335ee9424f10b44a0e5382186d175d48) · [Python matrix](https://github.com/kfir-contributes/lark/actions/runs/49054464754) · [Independent comparison](https://github.com/kfir-contributes/lark/actions/runs/49053879638)
+**Focused Python patch on a fork** · [Issue #1436](https://github.com/lark-parser/lark/issues/1436) · [Compiler and regression tests](https://github.com/kfir-contributes/lark/compare/70bc2f773a047b2212e5af45771e9852b07e73f3...28a4de40ce59fba084644d07a1566fd6d62d29ad) · [Python matrix](https://github.com/kfir-contributes/lark/actions/runs/49057917863) · [Four-way comparison](https://github.com/kfir-contributes/lark/actions/runs/49057471173)
 
 Give two grammars the text `abcdefgh`. One has a separate optional group for each letter. The other lets either of two rules read each letter. Lark returned 256 identical-looking trees for each grammar.
 
@@ -8,9 +8,9 @@ A tempting fix is to keep just one copy of each tree. That loses 255 meaningful 
 
 ![Eight letters in two grammars. The patch reduces paths with redundant empty iterations from 256 to 1. It keeps all 256 choices between two distinct rules.](parse-trees.svg)
 
-Jump to [nested repetitions](#why-order-changes-the-count) or [run the checks](#reproduce-the-measurements).
+[Separate the two fixes](#separating-two-fixes) · [Nested repetitions](#why-order-changes-the-count) · [Run the checks](#reproduce-the-measurements)
 
-In the [offline viewer](lab/README.md), open **Lark** and select **Two rules**. Toggle a letter. The highlighted path changes and the visible tree stays the same. Select **Both** to add an empty alternative to those two rules.
+The [offline viewer](lab/README.md) uses an [earlier experiment](https://github.com/kfir-contributes/lark/commit/390a7d07335ee9424f10b44a0e5382186d175d48). The focused patch preserves its parse counts and leaves token filtering to a separate proposal. Open **Lark** and select **Two rules**. Toggle a letter. The highlighted path changes and the visible tree stays the same. Select **Both** to add an empty alternative to those two rules.
 
 ## A three-letter reproduction
 
@@ -55,7 +55,7 @@ When `X` is `A?`, substitution gives four alternatives.
 H → A | empty | H A | H
 ```
 
-The last alternative calls the same rule at the same input position. There are also two ways to get the first `A`, directly or after an empty match. The [revised compiler](https://github.com/kfir-contributes/lark/blob/390a7d07335ee9424f10b44a0e5382186d175d48/lark/load_grammar.py#L295-L344) removes the explicit empty choice from the part it repeats. For `(A?)*` and `(A?)+` the resulting rules are equivalent to the following.
+The last alternative calls the same rule at the same input position. There are also two ways to get the first `A`, directly or after an empty match. The [revised compiler](https://github.com/kfir-contributes/lark/blob/28a4de40ce59fba084644d07a1566fd6d62d29ad/lark/load_grammar.py#L354-L425) removes the explicit empty choice from the part it repeats. For `(A?)*` and `(A?)+` the resulting rules are equivalent to the following.
 
 ```text
 group → positive | empty
@@ -64,7 +64,26 @@ positive → A | positive A
 
 Every nonempty sequence has a final letter. The letters before it are either absent or form another positive sequence. There is exactly one way to generate the empty sequence. The plus can also match an empty string because one occurrence of `A?` can itself be empty.
 
-The compiler simplifies a copy and uses the original expression and its token visibility when looking up a generated rule. The outer choice gets its own generated rule. That way, two [different aliases](https://github.com/kfir-contributes/lark/blob/390a7d07335ee9424f10b44a0e5382186d175d48/tests/test_parser.py#L594-L606) still give two different results on empty input.
+The compiler [looks up the original expression](https://github.com/kfir-contributes/lark/blob/28a4de40ce59fba084644d07a1566fd6d62d29ad/lark/load_grammar.py#L249-L265) and simplifies a copy on a cache miss. The outer choice gets its own generated rule. That way, two [different aliases](https://github.com/kfir-contributes/lark/blob/28a4de40ce59fba084644d07a1566fd6d62d29ad/tests/test_parser.py#L591-L602) still give two different results on empty input.
+
+## Separating two fixes
+
+[Issue #1436](https://github.com/lark-parser/lark/issues/1436) concerns a repetition that can loop without reading a letter. A different defect changes which letters reach the tree. [vera-rubin’s earlier PR #1678](https://github.com/lark-parser/lark/pull/1678) addresses that second problem.
+
+An [experimental version](https://github.com/kfir-contributes/lark/commit/390a7d07335ee9424f10b44a0e5382186d175d48) on this fork changed both the repeated step and the cache key. The [focused patch](https://github.com/kfir-contributes/lark/commit/28a4de40ce59fba084644d07a1566fd6d62d29ad) preserves the original cache lookup. It changes how the compiler builds the repeated step and its outer empty choice. Each proposal can be reviewed independently.
+
+The [comparison](https://github.com/kfir-contributes/lark/actions/runs/49057471173/job/150900952411) starts with [the same upstream commit](https://github.com/lark-parser/lark/commit/70bc2f773a047b2212e5af45771e9852b07e73f3) each time. For the two rows involving #1678 it applies [that proposal at `9ca7e7b`](https://github.com/lark-parser/lark/commit/9ca7e7b88702e48fd45c3f94087789f58462f2ed) in the test environment. The focused patch contains no code from #1678.
+
+| Changes applied to upstream | Correct parse counts out of 13,716 | Correct token outputs out of 3,492 |
+| --- | ---: | ---: |
+| Neither | 10,287 | 2,808 |
+| Token filtering only, #1678 | 10,287 | 3,492 |
+| Repetition only, this patch | 13,716 | 2,808 |
+| Both | 13,716 | 3,492 |
+
+An unchanged total could hide a new error offset by an old one disappearing. The [runner](https://github.com/kfir-contributes/lark/blob/815fe5d83d492e12e2bcfc44d777837359a1042f/.github/check_scope.py) hashes the ordered inputs and token trees. That digest stayed identical when the repetition fix was added to either starting point. The digest of the LALR rules and 48,400 input outcomes matched across all four runs.
+
+The same 42 assertions failed on upstream and on upstream with #1678 alone. All 22 focused tests passed with the repetition fix. All 52 tests from the two sets passed together. The remaining **684 token mismatches** on the focused branch are an explicit limit of its scope. The viewer’s **Tokens** panel shows the broader experiment.
 
 ## The counterexample that changed the fix
 
@@ -85,11 +104,11 @@ for algorithm in ("earley", "lalr"):
         assert parser.parse(text).children == list(text)
 ```
 
-The LALR parser needs to see what follows the first `a` to distinguish `ab` from `ac`. With the single helper, shifting that first letter committed it to the `A C` branch. It rejected `ab` and `aab`. The [new test](https://github.com/kfir-contributes/lark/blob/390a7d07335ee9424f10b44a0e5382186d175d48/tests/test_parser.py#L70-L82) checks all four strings. The revised compiler applies the change only to Earley and preserves the existing LALR rules.
+The LALR parser needs to see what follows the first `a` to distinguish `ab` from `ac`. With the single helper, shifting that first letter committed it to the `A C` branch. It rejected `ab` and `aab`. The [new test](https://github.com/kfir-contributes/lark/blob/28a4de40ce59fba084644d07a1566fd6d62d29ad/tests/test_parser.py#L70-L82) checks all four strings. The revised compiler applies the change only to Earley and preserves the existing LALR rules.
 
-Another test uses `start: (item?)*` with an [empty named rule](https://github.com/kfir-contributes/lark/blob/390a7d07335ee9424f10b44a0e5382186d175d48/tests/test_parser.py#L582-L588) called `item`. Skipping it produces no children. Matching it produces a visible `item` node, even on empty input. The revised grammar keeps both outcomes.
+Another test uses `start: (item?)*` with an [empty named rule](https://github.com/kfir-contributes/lark/blob/28a4de40ce59fba084644d07a1566fd6d62d29ad/tests/test_parser.py#L579-L585) called `item`. Skipping it produces no children. Matching it produces a visible `item` node, even on empty input. The revised grammar keeps both outcomes.
 
-The [regression run](https://github.com/kfir-contributes/lark/actions/runs/49053879638) checks five versions. The first 16 tests cover parse counts, the shared prefix and the visible empty node. Three more check token visibility and three check nested repetitions. Each of the latter sets runs on three lexers. Failures include individual subtests.
+The [earlier regression run](https://github.com/kfir-contributes/lark/actions/runs/49053879638) compares five versions of the broader experiment. The first 16 tests cover parse counts, the shared prefix and the visible empty node. Three more check token visibility and three check nested repetitions. Each of the latter sets runs on three lexers. Failures include individual subtests.
 
 | Version | What the tests caught |
 | --- | --- |
@@ -117,27 +136,29 @@ for order in (rules, rules[::-1]):
     assert kept == ["a", "b"], kept
 ```
 
-| Declaration order | Original | Earlier patch | Current patch |
+| Declaration order | Original | Earlier patch | Broader experiment |
 | --- | --- | --- | --- |
 | Left first | a · b | a · a | a · b |
 | Right first | a · b | b · b | a · b |
 
-Removing the empty step exposed a shared repetition. Lark compares terminals by name and kind. That is enough to recognize the same language, but the cached rule also determines which children survive. The first declaration supplied both rules’ output choices. The [new key](https://github.com/kfir-contributes/lark/blob/390a7d07335ee9424f10b44a0e5382186d175d48/lark/load_grammar.py#L249-L260) includes the ordered filter flags for Earley. The [regression test](https://github.com/kfir-contributes/lark/blob/390a7d07335ee9424f10b44a0e5382186d175d48/tests/test_parser.py#L561-L574) also covers rules marked with `!`, which keep their literals.
+Removing the empty step exposed a shared repetition. Lark compares terminals by name and kind. That is enough to recognize the same language, but the cached rule also determines which children survive. The first declaration supplied both rules’ output choices. The [experimental key](https://github.com/kfir-contributes/lark/blob/390a7d07335ee9424f10b44a0e5382186d175d48/lark/load_grammar.py#L249-L260) includes the ordered filter flags for Earley. The [experimental test](https://github.com/kfir-contributes/lark/blob/390a7d07335ee9424f10b44a0e5382186d175d48/tests/test_parser.py#L561-L574) also covers rules marked with `!`, which keep their literals.
+
+The [focused test](https://github.com/kfir-contributes/lark/blob/28a4de40ce59fba084644d07a1566fd6d62d29ad/tests/test_parser.py#L561-L571) keeps both declaration orders above. Both still produce `a · b` because the two original expressions differ. If they already shared a cache key before the change, the focused patch leaves that behavior alone.
 
 In the [viewer](lab/README.md), open **Lark → Tokens**. Change the rule order, then make both rules keep the same letter. The earlier bug disappears until the rules differ again. The [saved trees](lab/data/token-trees.json) cover all 16 pairs of choices in both orders. Each result comes from [running the parser](parse-tokens.py) with all three Earley lexers.
 
-| Correct token output | Original | Earlier patch | Current patch |
+| Correct token output | Original | Earlier patch | Broader experiment |
 | --- | ---: | ---: | ---: |
 | One terminal, nine forms on each side | 2,376 / 2,916 | 1,440 / 2,916 | 2,916 / 2,916 |
 | Two terminals, all 16 combinations of retained letters | 432 / 576 | 144 / 576 | 576 / 576 |
 
 The one-terminal set varies the declaration order, lexer, input length and how a rule keeps a literal. The two-terminal set varies the repetition form and checks the actual letters. Counting children alone would miss the swap in the example.
 
-This change covers explicit empty alternatives and [nested repetitions](#why-order-changes-the-count) in Earley. Bracket placeholders such as `[A]` keep their existing treatment. A general analysis of rules that can match empty input through other named rules is outside the patch.
+The focused patch covers explicit empty alternatives and [nested repetitions](#why-order-changes-the-count) in Earley. Bracket placeholders such as `[A]` keep their existing treatment. A general analysis of rules that can match empty input through other named rules is outside the patch.
 
 ## Check the counts independently
 
-The [Python checker](https://github.com/kfir-contributes/lark/blob/40da0d98096cc9fed89c49b2c4c18c1f5d3c282e/.github/check_repetitions.py) specifies the nonempty pieces for each example separately. For `A? B?`, the pieces are `a`, `b` and `ab`. The string `ab` therefore has two valid decompositions, a single piece or two pieces.
+The [Python checker](https://github.com/kfir-contributes/lark/blob/815fe5d83d492e12e2bcfc44d777837359a1042f/.github/check_repetitions.py) specifies the nonempty pieces for each example separately. For `A? B?`, the pieces are `a`, `b` and `ab`. The string `ab` therefore has two valid decompositions, a single piece or two pieces.
 
 For a nonempty prefix, count each possible last piece and add the counts for the shorter prefixes it leaves. Two named rules that spell the same piece each contribute to that sum. The empty prefix starts with one decomposition. Empty input itself is checked separately for the difference between plus and star.
 
@@ -150,7 +171,7 @@ For a nonempty prefix, count each possible last piece and add the counts for the
 | Alternatives sharing a prefix and endings that require a final `A B` | All 3,630 prefix and 1,815 suffix comparisons passed |
 | LALR compatibility with the original | Both versions compiled the same 400 of 480 configurations. Generated rules and all 48,400 input outcomes matched. |
 | Reconstructing the input from its tree | All 16 round trips passed with and without an extra token processing step |
-| Project checks on the fork | [10 Python configurations](https://github.com/kfir-contributes/lark/actions/runs/49054464754) and [type and formatting checks](https://github.com/kfir-contributes/lark/actions/runs/49054464852) passed |
+| Project checks on the fork | [10 Python configurations](https://github.com/kfir-contributes/lark/actions/runs/49057917863) and [type and formatting checks](https://github.com/kfir-contributes/lark/actions/runs/49057917795) passed |
 
 The 127 strings cover every string of up to six characters over `a` and `b`. The LALR compatibility check compares each compiled grammar on every string of up to four characters over `a`, `b` and `c`. The diagram uses a separate experiment with up to eight distinct letters. These are bounded checks.
 
@@ -158,7 +179,7 @@ The 127 strings cover every string of up to six characters over `a` and `b`. The
 
 Give the grammar `(_left | _right | )*` a string of 1,024 copies of `a`. Both named rules consume one `a`. Each letter gives two choices, so skipping empty iterations leaves exactly **2<sup>1024</sup> derivations**. Writing that number takes 309 decimal digits.
 
-Lark can return a shared parse forest. This graph stores common subtrees once. The [counter](https://github.com/kfir-contributes/lark/blob/40da0d98096cc9fed89c49b2c4c18c1f5d3c282e/.github/check_forests.py) walks it from the leaves up.
+Lark can return a shared parse forest. This graph stores common subtrees once. The [counter](https://github.com/kfir-contributes/lark/blob/815fe5d83d492e12e2bcfc44d777837359a1042f/.github/check_forests.py) walks it from the leaves up.
 
 - A token or an empty production contributes one way to match.
 - Add counts at a symbol because its alternatives are separate choices.
@@ -166,7 +187,7 @@ Lark can return a shared parse forest. This graph stores common subtrees once. T
 
 For example, two letters give `(1 + 1) × (1 + 1) = 4`. The counter computes each node’s result once and uses exact integers. A cycle prevents a bottom-up evaluation. The test reports it separately.
 
-On the original revision, 411 grammar, input and lexer combinations produced cyclic forests. On the patch, [all 411 counts matched](https://github.com/kfir-contributes/lark/actions/runs/49053879638). Each lexer represented the 1,024-letter example in **13,312 nodes**. Another 111 controls passed on both versions. In 189 small cases the counter agreed with an explicit enumeration of the patched parser’s trees.
+On the original revision, 411 grammar, input and lexer combinations produced cyclic forests. On the patch, [all 411 counts matched](https://github.com/kfir-contributes/lark/actions/runs/49057471173). Each lexer represented the 1,024-letter example in **13,312 nodes**. Another 111 controls passed on both versions. In 189 small cases the counter agreed with an explicit enumeration of the patched parser’s trees.
 
 The checks include two independent counting problems. If a step takes one or two letters, the final step leaves either one or two fewer letters. Adding those counts gives the Fibonacci recurrence. If three groups divide a run of `n` letters and each group may be empty, choosing two separators among `n + 2` positions gives `(n + 2)(n + 1)/2` splits.
 
@@ -183,9 +204,9 @@ Try **Lark → Groups** in the [viewer](lab/README.md). Within a group, letters 
 
 The earlier revision recognized a directly written empty choice. It missed one hidden behind a generated rule. For example, in `((A?)*)*` the outer loop can take an entire inner repetition without consuming a letter. This creates a cycle in the parse forest. Cutting off the cycle during tree construction can give too many or too few results.
 
-The [compiler](https://github.com/kfir-contributes/lark/blob/390a7d07335ee9424f10b44a0e5382186d175d48/lark/load_grammar.py#L273-L344) records the nonempty part of each optional repetition it creates. For two such groups, `P? Q?`, a positive match has exactly two cases. Either `P` matches and `Q` is optional, or only `Q` matches. Reusing that result as the prefix for the next group keeps the generated rule size linear in the number of adjacent helpers. With 120 and 240 copies of `(A?)*` inside an outer star, the right sides of the generated rules contain 366 and 726 symbols respectively.
+The [compiler](https://github.com/kfir-contributes/lark/blob/28a4de40ce59fba084644d07a1566fd6d62d29ad/lark/load_grammar.py#L354-L425) records the nonempty part of each optional repetition it creates. For two such groups, `P? Q?`, a positive match has exactly two cases. Either `P` matches and `Q` is optional, or only `Q` matches. Reusing that result as the prefix for the next group keeps the generated rule size linear in the number of adjacent helpers. With 120 and 240 copies of `(A?)*` inside an outer star, the right sides of the generated rules contain 366 and 726 symbols respectively.
 
-The [regression test](https://github.com/kfir-contributes/lark/blob/390a7d07335ee9424f10b44a0e5382186d175d48/tests/test_parser.py#L543-L559) checks that three letters in `((A?)*)*` still have four groupings. A separate check exercises the three-letter alphabet used in the viewer.
+The [regression test](https://github.com/kfir-contributes/lark/blob/28a4de40ce59fba084644d07a1566fd6d62d29ad/tests/test_parser.py#L543-L559) checks that three letters in `((A?)*)*` still have four groupings. A separate check exercises the three-letter alphabet used in the viewer.
 
 ```python
 from lark import Lark
@@ -207,26 +228,26 @@ for word in ("ab", "ba", "aabc", "abcba"):
 
 Across the [363 nonempty words](lab/data/group-counts.json) of up to five letters, the earlier parser returned too many results for 145, too few for 102 and the expected number for 116. The revised parser matched all 363 on three lexers. The [TypeScript model](lab/src/derivations.ts) assigns one bit to each optional break. Its [independent test](lab/test/derivations.test.mjs) tries every valid first group and repeats that search on the remaining letters. The two methods agreed on **2,161 groupings**.
 
-The broader [nested check](https://github.com/kfir-contributes/lark/blob/40da0d98096cc9fed89c49b2c4c18c1f5d3c282e/.github/check_nested.py) varies the depth, operator, number of groups and lexer. The previous revision produced 2,964 cyclic forests and passed 150 controls. The [new run](https://github.com/kfir-contributes/lark/actions/runs/49053879638/job/150889105884) matched **3,114 of 3,114** expectations, including cases where input must be rejected. Another 3,375 checks cover token visibility, offsets and aliases in 15,948 trees.
+The broader [nested check](https://github.com/kfir-contributes/lark/blob/40da0d98096cc9fed89c49b2c4c18c1f5d3c282e/.github/check_nested.py) varies the depth, operator, number of groups and lexer. The previous revision produced 2,964 cyclic forests and passed 150 controls. The [new run](https://github.com/kfir-contributes/lark/actions/runs/49053879638/job/150889105884) matched **3,114 of 3,114** expectations, including cases where input must be rejected. The focused patch also passed all 3,114 checks. With both proposals applied, [3,375 additional checks](https://github.com/kfir-contributes/lark/actions/runs/49057471173/job/150900952411) covered token visibility, offsets and aliases in 15,948 trees.
 
 ## Reproduce the measurements
 
-From the root of this portfolio, with Git and Python 3.12 available, run the following commands. The comparison script verifies the source revisions and checker digests. It loads each library in a separate process, replays the nested check and compares 48 direct counts, 96 token trees and [726 grouping counts](lab/test/group-counts.py). It also compares digests of the LALR rules, positions and results. It leaves the checkout unchanged.
+From the root of this portfolio, with Git and Python 3.12 available, run the following commands. This first run reproduces the viewer’s broader experiment. The comparison script verifies the source revisions and checker digests. It loads each library in a separate process, replays the nested check and compares 48 direct counts, 96 token trees and [726 grouping counts](lab/test/group-counts.py). It also compares digests of the LALR rules, positions and results. It leaves the checkout unchanged.
 
 ```sh
 git clone --single-branch --branch ci/check-repetition-parses https://github.com/kfir-contributes/lark.git lark-review
 python -I -B walkthroughs/replay-parses.py lark-review
 ```
 
-To check the forest, run the commands below in Bash from the same directory. Both snapshots come from that same clone. The commands extract only the library and the comparison script into a temporary directory.
+To check the focused patch in Bash, use the same clone. The [workflow](https://github.com/kfir-contributes/lark/blob/815fe5d83d492e12e2bcfc44d777837359a1042f/.github/workflows/tests.yml) also shows how the other two snapshots were assembled for the four-way comparison.
 
 ```sh
 work=$(mktemp -d)
-mkdir "$work/before" "$work/after"
+mkdir "$work/before" "$work/focused"
 git -C lark-review archive 70bc2f773a047b2212e5af45771e9852b07e73f3 lark | tar -x -C "$work/before"
-git -C lark-review archive 40da0d98096cc9fed89c49b2c4c18c1f5d3c282e lark .github/check_forests.py | tar -x -C "$work/after"
-python -IB "$work/after/.github/check_forests.py" "$work/before" --baseline
-python -IB "$work/after/.github/check_forests.py" "$work/after"
+git -C lark-review archive 815fe5d83d492e12e2bcfc44d777837359a1042f lark .github | tar -x -C "$work/focused"
+python -IB "$work/focused/.github/check_scope.py" "$work/before" upstream
+python -IB "$work/focused/.github/check_scope.py" "$work/focused" repetition
 ```
 
 [Replay script](replay-parses.py) · [Saved counts](lab/data/parse-counts.json) · [Figure source](parse-plot.mjs) · [Interactive model](lab/src/derivations.ts) · [Route tests](lab/test/derivations.test.mjs)
