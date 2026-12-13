@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: bc86fd37d167dab2687ea64d4b227bcde80b710f
+          ref: b6f566889fec7a0b8882618e03c01a41a59c726f
           path: portfolio
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
@@ -26,12 +26,20 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: kfir-contributes/lark
-          ref: 1fd8f0e520b981f999256e9a64ddcd3168c80b88
+          ref: 56e08121eae468071be4a81de2e865bf69efbf9b
           path: lark-review
-          fetch-depth: 9
+          fetch-depth: 10
           persist-credentials: false
       - name: Check token visibility on three Lark revisions and compare Earley and LALR results
         run: python -I -B portfolio/walkthroughs/replay-parses.py lark-review
+      - name: Count derivations directly on the original and revised Lark forests
+        run: |
+          cd lark-review
+          echo "2a10eda3b3adbbad4da00b1d1fd02b9b574c8f3ab355b4a7915f0be972b4b9f5  .github/check_forests.py" | sha256sum --check
+          before=$(mktemp -d)
+          git archive 70bc2f773a047b2212e5af45771e9852b07e73f3 lark | tar -x -C "$before"
+          python -IB .github/check_forests.py "$before" --baseline
+          python -IB .github/check_forests.py .
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: Leaflet/Leaflet
@@ -75,23 +83,31 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: kfir-contributes/mido
-          ref: c1cd9e1af5c45e22f6a38540466d5d03c2450609
-          fetch-depth: 2
+          ref: d0fca4224ed522f59aafd901b7ba0ad239399ce9
+          fetch-depth: 3
           path: mido
           persist-credentials: false
-      - name: Verify the original Mido hang and replay 600 shutdowns on the patch
+      - name: Reproduce the blocked reader and check every callback cutoff on three revisions
         run: |
+          test "$(git -C mido rev-parse HEAD^)" = "c1cd9e1af5c45e22f6a38540466d5d03c2450609"
+          test "$(git -C mido rev-parse HEAD~2)" = "d261ee41db32717fb73dfaa14162159fb6529ef5"
           git -C mido switch --detach d261ee41db32717fb73dfaa14162159fb6529ef5
           python -m venv "$RUNNER_TEMP/midi"
           source "$RUNNER_TEMP/midi/bin/activate"
           python -m pip install -q -e ./mido
-          if python portfolio/walkthroughs/rtmidi_close.py > original.log 2>&1; then
+          test_case=portfolio/walkthroughs/rtmidi_close.py
+          python "$test_case" --callbacks original
+          if python "$test_case" > original.log 2>&1; then
             echo "Expected a blocked reader on the original code"
             exit 1
           fi
           grep -F 'TimeoutError: A reader is still blocked' original.log
           git -C mido switch --detach c1cd9e1af5c45e22f6a38540466d5d03c2450609
-          python portfolio/walkthroughs/rtmidi_close.py
+          python "$test_case" --callbacks first
+          python "$test_case"
+          git -C mido switch --detach d0fca4224ed522f59aafd901b7ba0ad239399ce9
+          python "$test_case" --callbacks revised
+          python "$test_case"
       - name: Run the whole Mido test suite and lint
         working-directory: mido
         run: |
@@ -227,7 +243,7 @@ jobs:
           dist=../../../turf/packages/turf-line-offset/dist
           node test/replay.mjs turf "$dist/before-1735.mjs" "$dist/index.js"
           node test/replay.mjs polylabel ../../../polylabel/before.mjs ../../../polylabel/polylabel.js
-          echo "64b8b67e0a24ea5bbc8a1821d41cfd6279a305edacd7affe47140770f739b1b3  dist/index.html" | sha256sum --check
+          echo "f6177ea73571b6ecddb2df79d4c5ed437d2dbf2dcc1e184a25771bca5f365877  dist/index.html" | sha256sum --check
       - name: Exercise all eleven chapters offline in Chrome
         working-directory: portfolio/walkthroughs/lab
         run: |
@@ -276,7 +292,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: bc86fd37d167dab2687ea64d4b227bcde80b710f
+          ref: b6f566889fec7a0b8882618e03c01a41a59c726f
           path: portfolio
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
