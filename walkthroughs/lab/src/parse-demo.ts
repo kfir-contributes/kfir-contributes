@@ -1,5 +1,14 @@
 import { bar, choice, element, onPill, pills, select, setCaption, stage } from "./controls.ts";
-import { forms, lengths, order, routeCount, tokenTree, trace } from "./derivations.ts";
+import {
+  forms,
+  lengths,
+  order,
+  routeCount,
+  tokenTree,
+  trace,
+  groupings,
+  sampleWord,
+} from "./derivations.ts";
 import { initial, saveOptions } from "./route.ts";
 
 function branch(right: boolean) {
@@ -58,24 +67,94 @@ function drawTokens(left: number, right: number, first: number, toggle: (bit: nu
   );
 }
 
+function drawGroups(word: string, path: number, change: (next: string, path: number) => void) {
+  const { earlier, patch, ways, split, optional, required } = groupings(word);
+  const pieces = split(path);
+  const next = (c: string) => (c === "a" ? "b" : c === "b" ? "c" : "a");
+  const letters = Array.from(
+    word,
+    (c, i) =>
+      `<button type="button" id="group-letter-${i}"
+      aria-label="Letter ${i + 1} is ${c}. Change to ${next(c)}">${c}</button>`,
+  );
+  stage.innerHTML = `<div class="parse-demo group-demo">
+    <p>Letters within a group stay in alphabetical order. Press a letter to change it.</p>
+    <div class="group-input">
+      <div role="group" aria-label="Input letters">${letters.join("")}</div>
+      <button type="button" id="reverse-word" ${word.length === 1 ? "disabled" : ""}>Reverse</button>
+    </div>
+    <div class="parse-tree">
+      <code>${pieces.join(" | ")}</code><span>Grouping ${path + 1} of ${ways}</span>
+      <button type="button" id="next-group" ${ways === 1 ? "disabled" : ""}>Next grouping</button>
+    </div>
+    <div class="parse-counts">${score("Earlier patch", earlier, ways)}${score("Expected", ways, ways)}${score("New patch", patch, ways)}</div>
+  </div>`;
+
+  function bind(id: string, value: string, index = 0) {
+    element(id).onclick = () => {
+      change(value, index);
+      element(id).focus({ preventScroll: true });
+    };
+  }
+  for (let i = 0; i < word.length; i++) {
+    const id = "group-letter-" + i;
+    bind(id, word.slice(0, i) + next(word[i]) + word.slice(i + 1));
+  }
+  bind("reverse-word", [...word].reverse().join(""));
+  bind("next-group", word, (path + 1) % ways);
+
+  const title = `${required} forced ${required === 1 ? "break" : "breaks"}`;
+  setCaption(title, explainGroups(word, optional));
+}
+
+function explainGroups(word: string, optional: number) {
+  if (word === "ab") {
+    return "The letters can stay together or split. Reverse the word to see why the order matters.";
+  }
+  if (word === "ba") {
+    return "A group cannot go from b back to a. The two letters must be in separate groups.";
+  }
+  if (word.length === 1)
+    return "One letter leaves no gap to split. Add a letter to try more groupings.";
+  if (optional === 0)
+    return "The letters go backwards at every gap. Each one needs a group of its own.";
+  if (optional === 1) return "One gap can be split or joined. The other breaks are forced.";
+  return `Each of the ${optional} optional breaks doubles the count. A step backwards forces a break.`;
+}
+
 export function lark(params: URLSearchParams) {
   const tokenMode = forms.length;
-  let form = initial(params, "form", forms.length + 1);
+  const groupMode = tokenMode + 1;
+  let form = initial(params, "form", groupMode + 1);
+  let word = sampleWord(params.get("word"));
+  let grouping = form === groupMode ? initial(params, "path", groupings(word).ways) : 0;
   let left = initial(params, "left", 4, 1);
   let right = initial(params, "right", 4, 2);
   let size = initial(params, "size", lengths.length, lengths.length - 1);
-  let path = form === tokenMode ? 0 : initial(params, "path", routeCount(size, form));
+  let path = form >= tokenMode ? 0 : initial(params, "path", routeCount(size, form));
   bar.innerHTML =
-    pills("grammar", "Grammar", [...forms, "Tokens"], form) +
+    pills("grammar", "Grammar", [...forms, "Tokens", "Groups"], form) +
     choice("letters", "Letters", lengths, size) +
+    choice("word-size", "Letters", lengths.slice(0, 5), word.length - 1) +
     choice("rule-order", "Order", order, initial(params, "order", order.length));
   const letters = select("letters");
+  const wordSize = select("word-size");
   const declaration = select("rule-order");
   declaration.onchange = () => draw(true);
 
   function draw(update: boolean) {
-    letters.closest("label")!.hidden = form === tokenMode;
+    letters.closest("label")!.hidden = form >= tokenMode;
+    wordSize.closest("label")!.hidden = form !== groupMode;
     declaration.closest("label")!.hidden = form !== tokenMode;
+    if (form === groupMode) {
+      drawGroups(word, grouping, (newWord, newPath) => {
+        word = newWord;
+        grouping = newPath;
+        draw(true);
+      });
+      if (update) saveOptions({ form, word, path: grouping });
+      return;
+    }
     if (form === tokenMode) {
       drawTokens(left, right, +declaration.value, (i) => {
         if (i < 2) left ^= 1 << i;
@@ -123,6 +202,12 @@ export function lark(params: URLSearchParams) {
     if (form === 0) path = 0;
     draw(true);
   });
+  wordSize.onchange = () => {
+    const length = +wordSize.value + 1;
+    word = (word + "abcab".slice(word.length)).slice(0, length);
+    grouping = 0;
+    draw(true);
+  };
   letters.onchange = () => {
     const next = +letters.value;
     // Adding or removing letters at the end keeps earlier choices intact.

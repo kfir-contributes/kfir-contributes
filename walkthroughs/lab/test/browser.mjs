@@ -310,6 +310,63 @@ try {
   }
   await page.setViewportSize({ width: 1200, height: 900 });
 
+  await page.getByRole("button", { name: "Groups", exact: true }).click();
+  assert.deepEqual(await countOutputs(), ["3", "2", "2"]);
+  assert.equal(await visibleTree(), "ab");
+  const nextGroup = page.locator("#next-group");
+  await nextGroup.press("Enter");
+  assert.equal(await visibleTree(), "a | b");
+  assert.equal(await page.evaluate(() => document.activeElement.id), "next-group");
+  await roundTrip("lark?form=4&word=ab&path=1");
+  await page.locator("#reverse-word").press("Space");
+  assert.equal(await visibleTree(), "b | a");
+  assert.deepEqual(await countOutputs(), ["2", "1", "1"]);
+  assert.ok(await nextGroup.isDisabled());
+  await roundTrip("lark?form=4&word=ba&path=0");
+  await page.locator("#group-letter-0").press("Enter");
+  assert.equal(await page.evaluate(() => document.activeElement.id), "group-letter-0");
+  assert.equal(await visibleTree(), "c | a");
+  await page.locator("#word-size").selectOption({ label: "5" });
+  await roundTrip("lark?form=4&word=cacab&path=0");
+  await page.locator("#word-size").selectOption({ label: "1" });
+  assert.ok(await page.locator("#reverse-word").isDisabled());
+  await roundTrip("lark?form=4&word=c&path=0");
+  await chapter("lark?form=4&word=__proto__&path=900");
+  await page.waitForFunction(
+    () => document.querySelector(".parse-tree code")?.textContent === "ab",
+  );
+  await page.getByRole("button", { name: "Two rules", exact: true }).click();
+  assert.deepEqual(await countOutputs(), ["256", "1", "256"]);
+
+  for (const width of [1360, 960, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const [word, path, text, before, ways] of [
+      ["aabc", 7, "a | a | b | c", "6", "8"],
+      ["aaaaa", 15, "a | a | a | a | a", "32", "16"],
+      ["cba", 0, "c | b | a", "2", "1"],
+    ]) {
+      await chapter(`lark?form=4&word=${word}&path=${path}`);
+      await page.waitForFunction(
+        (text) => document.querySelector(".parse-tree code")?.textContent === text,
+        text,
+      );
+      assert.deepEqual(await countOutputs(), [before, ways, ways]);
+      assert.ok(
+        await page.evaluate(() => {
+          const boxes = document.querySelectorAll(
+            "#stage, #controls, .group-input, .parse-tree, .parse-counts > div",
+          );
+          return (
+            document.documentElement.scrollWidth <= innerWidth + 1 &&
+            [...boxes].every((box) => box.scrollWidth <= box.clientWidth + 1)
+          );
+        }),
+        `Groups at ${width} for ${word}`,
+      );
+    }
+  }
+  await page.setViewportSize({ width: 1200, height: 900 });
+
   await chapter("sql");
   assert.deepEqual(await page.locator(".flow .part").allTextContents(), [
     "ALTER DATABASE db",
@@ -540,7 +597,7 @@ try {
   await page.waitForFunction(() => location.hash === "#math");
   assert.deepEqual(errors, []);
   console.log(
-    "Eleven chapters, 70 flights, 27 sign tables, 1,024 gap patterns, 32 token settings, 12 callback traces, 12 float32 comparisons and 130 responsive views verified offline.",
+    "Eleven chapters, 70 flights, 27 sign tables, 1,024 gap patterns, 32 token settings, 12 callback traces, 12 float32 comparisons and 145 responsive views verified offline.",
   );
 } finally {
   await browser.close();

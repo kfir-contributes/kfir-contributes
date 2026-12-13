@@ -11,9 +11,14 @@ from zipfile import ZipFile
 
 ORIGINAL = "70bc2f773a047b2212e5af45771e9852b07e73f3"
 PREVIOUS = "14b126b71099959fdf9abbb1853bb470d97d5979"
-PATCH = "f52c0fc43a1ff39622210acc8ecab521a435d507"
-CHECKS = "1fd8f0e520b981f999256e9a64ddcd3168c80b88"
-DIGEST = "e8f48136bad153ab47623f630ad56bdbbb5895a0a277e02f2c3a30c37cf9e5d5"
+DIRECT = "f52c0fc43a1ff39622210acc8ecab521a435d507"
+PATCH = "390a7d07335ee9424f10b44a0e5382186d175d48"
+CHECKS = "40da0d98096cc9fed89c49b2c4c18c1f5d3c282e"
+RUNNERS = {
+    "check_repetitions.py": "e8f48136bad153ab47623f630ad56bdbbb5895a0a277e02f2c3a30c37cf9e5d5",
+    "check_forests.py": "2a10eda3b3adbbad4da00b1d1fd02b9b574c8f3ab355b4a7915f0be972b4b9f5",
+    "check_nested.py": "d792e874b0ba3a61546553d97515fabdbef9d48c0af694428aba9b4f454b88d8",
+}
 DATA = Path(__file__).with_name("lab") / "data" / "parse-counts.json"
 
 
@@ -30,22 +35,28 @@ def main():
 
     # Each process imports a single library revision, including its package data.
     # Extract only the library. No installed copy or Git branch switch is needed.
-    assert git(args.repo, "rev-parse", PATCH + "^").decode().strip() == PREVIOUS
-    assert git(args.repo, "rev-parse", PATCH + "~6").decode().strip() == ORIGINAL
-    code = git(args.repo, "show", CHECKS + ":.github/check_repetitions.py")
-    assert hashlib.sha256(code).hexdigest() == DIGEST
+    assert git(args.repo, "rev-parse", CHECKS + "^2").decode().strip() == PATCH
+    assert git(args.repo, "rev-parse", PATCH + "^").decode().strip() == DIRECT
+    assert git(args.repo, "rev-parse", DIRECT + "^").decode().strip() == PREVIOUS
+    assert git(args.repo, "rev-parse", DIRECT + "~6").decode().strip() == ORIGINAL
     rows = json.loads(DATA.read_text(encoding="utf-8"))
     assert len(rows) == 8
     saved = json.loads(DATA.with_name("token-trees.json").read_text(encoding="utf-8"))
     assert len(saved) == 32
     token_script = Path(__file__).with_name("parse-tokens.py")
+    group_script = DATA.parents[1] / "test" / "group-counts.py"
     digests = []
     with TemporaryDirectory() as tmp:
+        for name, digest in RUNNERS.items():
+            code = git(args.repo, "show", CHECKS + ":.github/" + name)
+            assert hashlib.sha256(code).hexdigest() == digest, name
+            (Path(tmp) / name).write_bytes(code)
         check = Path(tmp) / "check_repetitions.py"
-        check.write_bytes(code)
+        nested = Path(tmp) / "check_nested.py"
         for label, revision, column in [
             ("before", ORIGINAL, "original"),
             ("intermediate", PREVIOUS, "previous"),
+            ("direct", DIRECT, None),
             ("after", PATCH, "patch"),
         ]:
             root = Path(tmp) / label
@@ -55,6 +66,17 @@ def main():
                 for name in source.namelist():
                     assert (root / name).resolve().is_relative_to((root / "lark").resolve())
                 source.extractall(root)
+            if label in ("direct", "after"):
+                version = "earlier" if label == "direct" else "patch"
+                subprocess.run(
+                    [sys.executable, "-IB", str(group_script), str(root), version],
+                    check=True, timeout=60,
+                )
+                cmd = [sys.executable, "-IB", str(nested), str(root)]
+                if label == "direct":
+                    subprocess.run(cmd + ["--baseline"], check=True, timeout=180)
+                    continue
+                subprocess.run(cmd, check=True, timeout=180)
             # Match each output to its choices and declaration order, including
             # cases in which the previous version duplicated a visible token.
             observed_trees = json.loads(subprocess.check_output(

@@ -1,5 +1,6 @@
 import counts from "../data/parse-counts.json" with { type: "json" };
 import trees from "../data/token-trees.json" with { type: "json" };
+import groupCounts from "../data/group-counts.json" with { type: "json" };
 
 export const forms = ["Empty steps", "Two rules", "Both"];
 export const lengths = counts.map((row) => String(row.input.length));
@@ -40,4 +41,37 @@ export function tokenTree(left: number, right: number, first: number) {
   if (!row) throw new RangeError("Unknown pair of rules");
   const visible = (mask: number) => (mask & 1 ? "a" : "") + (mask & 2 ? "b" : "");
   return { ...row, expected: [visible(left), visible(right)] };
+}
+
+const samples: Record<string, number[]> = groupCounts;
+
+export function sampleWord(word: string | null) {
+  return word !== null && Object.hasOwn(samples, word) ? word : "ab";
+}
+
+// A group can contain a's, then b's, then c's. A descent requires a cut.
+// Each remaining gap contributes one independent bit to the path number.
+export function groupings(word: string) {
+  if (!Object.hasOwn(samples, word)) throw new RangeError("Unknown sample word");
+  const [earlier, patch] = samples[word];
+  const gaps = Array.from(word.slice(1), (letter, i) => word[i] > letter);
+  const optional = gaps.filter((required) => !required).length;
+  const ways = 2 ** optional;
+
+  function split(path: number) {
+    if (!Number.isInteger(path) || path < 0 || path >= ways) {
+      throw new RangeError("Unknown grouping");
+    }
+    let bit = ways;
+    const groups = [word[0]];
+    for (const [i, required] of gaps.entries()) {
+      if (!required) bit /= 2;
+      const selected = (path & bit) !== 0;
+      if (required || selected) groups.push(word[i + 1]);
+      else groups[groups.length - 1] += word[i + 1];
+    }
+    return groups;
+  }
+
+  return { earlier, patch, ways, required: gaps.length - optional, optional, split };
 }

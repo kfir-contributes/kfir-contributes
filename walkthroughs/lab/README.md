@@ -9,7 +9,7 @@ Change an input and inspect the result. The viewer is a single offline HTML file
 3. **math.js** shows three strings that each precede the next. Choose **Illustrative ties** to see why looking only for a strict cycle misses some errors. Edit any of the three signs to run the [order checker](../natural-order/audit.md) in the page.
 4. **MapLibre** shows a sidebar opening during a map flight. Move the sidebar to the other edge and watch the destination land on the opposite side of the center line.
 5. **Bottleneck** counts the values below the newest entry. Change the step and minimum to test a tie or a missing entry. Under **Missing data**, remove the first value to make an entire block skippable. Switch to **Linux timings** to see the cost at different window sizes. Under **Float32**, compare the same window before and after appending 125 readings.
-6. **Lark** starts with 256 ways to read eight letters. Switch from **Empty steps** to **Two rules**. The same number now represents 256 real choices. Press a letter to take a different path to the same tree. Open **Tokens** and switch the declaration order. Only the earlier patch changes its answer.
+6. **Lark** starts with 256 ways to read eight letters. Switch from **Empty steps** to **Two rules**. The same number now represents 256 real choices. Press a letter to take a different path to the same tree. Open **Tokens** and switch the declaration order. Only the earlier patch changes its answer. In **Groups**, reverse `ab` and try to keep the letters together. A group must run in alphabetical order, so `ba` forces a break.
 
 **Print brief** produces a one-page summary with links. The badges describe the linked evidence at the time of the build. Follow the discussion links for current review status.
 
@@ -35,6 +35,7 @@ The URL fragment stores the selected case and controls. Append any of these to t
 | `#lark?form=1&size=7&path=75` | The 76th of 256 paths through two named rules, with the same visible letters |
 | `#lark?form=2&size=2&path=4` | Three letters, eight valid paths and sixteen results before the fix |
 | `#lark?form=3&left=1&right=2&order=0` | Both rules read `ab`. The left one should keep `a`, the right one `b`. |
+| `#lark?form=4&word=aabc&path=7` | Four letters with three optional breaks. The earlier patch returned six results where eight are valid. |
 | `#sql?case=7` | Two real commands and a semicolon inside a string |
 | `#leaflet?protocol=1&crs=0` | Switch among three coordinate systems with the same corners |
 | `#flight?width=-80&ms=20` | An 80 px sidebar opens on the right, 20 ms into a 100 ms map flight |
@@ -52,7 +53,8 @@ The URL fragment stores the selected case and controls. Append any of these to t
 ## What runs in the browser
 
 - The [Turf view](src/geometry.ts) compares 20 closed outlines and two open paths from the original and revised builds. The copy shortcut is an experiment. The [distance check](src/offset.ts) projects each endpoint displacement onto the matching source edge’s right normal. [Repeat the grid experiment](../closed-line-offsets.md) for 8,640 cases.
-- The [Lark model](src/derivations.ts) follows individual choices between two rules and displays [48 saved counts](data/parse-counts.json) from the Python parser. [Route tests](test/derivations.test.mjs) independently enumerate the 1,028 selectable paths. The [96 token trees](data/token-trees.json) show the original, an intermediate patch and the revised cache key across 32 settings. Each tree was checked with three Earley lexers. The [walkthrough](../repeated-optionals.md) shows how to replay the results.
+- The [Lark model](src/derivations.ts) follows individual choices between two rules and displays [48 saved counts](data/parse-counts.json) from the Python parser. [Route tests](test/derivations.test.mjs) independently enumerate the 1,028 selectable paths. The [96 token trees](data/token-trees.json) show the original, an intermediate patch and the revised cache key across 32 settings. Each tree was checked with three Earley lexers.
+- **Groups** uses [recorded counts](data/group-counts.json) from the [earlier and revised parsers](test/group-counts.py). The TypeScript model makes a cut mandatory whenever the next letter goes backwards. A separate test tries every possible first group, recursively enumerates the remaining choices and compares all 2,161 groupings for 363 words. The [walkthrough](../repeated-optionals.md) shows how to replay the results.
 - The [rolling-rank model](src/rank.ts) evaluates a scan and a frequency tree in the browser. It uses a four-value window to make each step visible. The native implementation uses this approach for large windows. The [rank tests](test/rank.test.mjs) check the last qualifying position against direct window counts for 536,034 combinations of missing values, widths, minimum counts and overlaps. [Saved timings](data/rank-times.json) come from the paired Linux run described in the [walkthrough](../moving-ranks.md). The viewer never times JavaScript to estimate C performance.
 - **Float32** shows the [recorded outputs](data/rank-precision.json) for three inputs. The [rank tests](test/rank.test.mjs) compare the compressed inputs with 2,592 sorted windows and reproduce the earlier rounding errors. The [replay](test/precision.py) checks all 36 entries against the [native comparison](../moving-ranks.md#can-later-values-change-an-earlier-rank).
 - The [comparator](src/comparison.ts) runs the same TypeScript verifier as the [exhaustive tests](../natural-order/audit.test.ts). The natural sort preset uses signs measured with math.js 15.3.0. Edited signs and the tie example are experiments.
@@ -63,7 +65,15 @@ The URL fragment stores the selected case and controls. Append any of these to t
 
 ## Verify the display and the data
 
-The [browser test](test/browser.mjs) opens the built file offline, checks for unexpected network requests and script errors, verifies all eleven chapters at five widths, checks the map markers for all 70 sidebar settings and reloads edited states. It also toggles one value at a time to check all 1,024 combinations of eight positions and four minimum counts against the direct scan. It also checks the 12 float32 comparisons at each of those five widths. It checks every token choice and declaration order against the recorded parse trees. It also checks every closing point in the four-note callback example on three versions. It constructs all consistent three-value orders independently by assigning integer ranks, then checks all 27 choices of signs against that set. To run it with an installed Chrome, use `npm run test:browser`. Set `CHROME_PATH` to the executable if Chrome is outside the usual location.
+The [browser test](test/browser.mjs) opens the file offline and checks for unexpected network requests and script errors. It tests all eleven chapters at five widths and reloads edited states. It also checks the following examples.
+
+- Map markers for all 70 sidebar settings.
+- All 1,024 combinations of eight missing values and four minimum counts against a direct scan, plus 12 float32 comparisons at five widths.
+- All 32 token settings and three nested inputs at five widths. Keyboard controls preserve focus when changing a letter or moving between groupings.
+- Every closing point in the four-note callback example on three versions.
+- All 27 choices of comparison signs against the orders obtained by assigning integer ranks.
+
+Use `npm run test:browser` with Chrome installed. Set `CHROME_PATH` if Chrome is outside the usual location.
 
 The [data tests](test/evidence.test.mjs) include independent checks of the shape coordinates, inheritance of schema rules and album transitions. To compare saved results with the libraries themselves, follow the [replay workflow](https://github.com/kfir-contributes/kfir-contributes/blob/ci/replay-public-walkthroughs/.github/workflows/replay-walkthroughs.yml) for the exact revisions and build commands. For example, after installing the sibling [math.js](../natural-order/README.md) and [Ajv](../tagged-schema/README.md) examples with `npm ci --ignore-scripts`, run
 

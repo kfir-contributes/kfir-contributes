@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { forms, lengths, trace, routeCount, tokenTree } from "../src/derivations.ts";
+import {
+  forms,
+  lengths,
+  trace,
+  routeCount,
+  tokenTree,
+  groupings,
+  sampleWord,
+} from "../src/derivations.ts";
 import counts from "../data/parse-counts.json" with { type: "json" };
 
 test("a path can select only a recorded case and a legal route", () => {
@@ -74,5 +82,71 @@ test("all 96 saved token trees reflect their rule and declaration order", () => 
     assert.throws(() => tokenTree(invalid, 0, 1), RangeError);
     assert.throws(() => tokenTree(1, invalid, 0), RangeError);
     assert.throws(() => tokenTree(2, 3, invalid), RangeError);
+  }
+});
+
+// Enumerate all nonempty prefixes and recurse on the rest. A group is
+// legal exactly when its letters match a*b*c*, even if some are absent.
+function partitions(word) {
+  if (!word) return [[]];
+  const result = [];
+  for (let i = 1; i <= word.length; i++) {
+    const first = word.slice(0, i);
+    if (!/^a*b*c*$/.test(first)) continue;
+    for (const rest of partitions(word.slice(i))) result.push([first, ...rest]);
+  }
+  return result;
+}
+
+test("every selectable grouping is legal and each legal grouping appears exactly once", () => {
+  let words = [""];
+  let excess = 0,
+    missing = 0,
+    equal = 0,
+    trees = 0;
+  for (let n = 1; n <= 5; n++) {
+    words = words.flatMap((prefix) => ["a", "b", "c"].map((c) => prefix + c));
+    for (const word of words) {
+      assert.equal(sampleWord(word), word);
+      const { earlier, patch, ways, required, optional, split } = groupings(word);
+      const expected = partitions(word);
+      const actual = Array.from({ length: ways }, (_, i) => split(i));
+      assert.deepEqual(actual.sort(), expected.sort(), word);
+      assert.equal(required + optional, n - 1);
+      assert.equal(required, split(0).length - 1);
+      assert.deepEqual(split(ways - 1), [...word]);
+      assert.equal(patch, expected.length);
+      if (earlier > patch) excess++;
+      else if (earlier < patch) missing++;
+      else equal++;
+      trees += patch;
+    }
+  }
+  assert.deepEqual(
+    { excess, missing, equal, trees },
+    { excess: 145, missing: 102, equal: 116, trees: 2161 },
+  );
+});
+
+test("groups accept only recorded words and valid path indices", () => {
+  for (const invalid of [
+    null,
+    "",
+    "aabcae",
+    "aaaaaa",
+    "ab\n",
+    "AB",
+    "__proto__",
+    "toString",
+    "<b>",
+  ]) {
+    assert.equal(sampleWord(invalid), "ab");
+    assert.throws(() => groupings(invalid), RangeError);
+  }
+  assert.deepEqual(groupings("ab").split(0), ["ab"]);
+  assert.deepEqual(groupings("ab").split(1), ["a", "b"]);
+  assert.deepEqual(groupings("ba").split(0), ["b", "a"]);
+  for (const path of [1, -1, 0.5, NaN, Infinity]) {
+    assert.throws(() => groupings("ba").split(path), RangeError);
   }
 });
