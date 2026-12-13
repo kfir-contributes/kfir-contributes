@@ -1,6 +1,7 @@
+import { compareScalar, compareWithNames } from "../../natural-order/mixed.ts";
 import { auditOrder } from "../../natural-order/audit.ts";
 import sample from "../data/comparison.json";
-import { bar, element, onPill, pills, setCaption, stage } from "./controls.ts";
+import { bar, choice, element, onPill, pills, select, setCaption, stage } from "./controls.ts";
 import { good, bad, ink, svg } from "./plot.ts";
 import { initial, saveOptions } from "./route.ts";
 
@@ -9,12 +10,27 @@ const pairs = [
   [1, 2],
   [2, 0],
 ] as const;
-const labels = sample.values;
+const mixed = [3n, false, 1] as const;
+const samples = [sample.values, ["3n", "false", "1"]];
 const signs = (table: number[][]) => pairs.map(([i, j]) => table[i][j]);
-const presets = [signs(sample.order), signs(sample.numeric), [0, 0, -1]];
+const methods = [
+  ["Natural sort", "Numeric control", "Illustrative ties"],
+  ["Natural sort", "Lexical control", "Group numbers"],
+];
+// The two examples have the same observed signs. The control in dispatch.ts
+// still finds this cycle for mixed inputs when type names sort lexically.
+const observed = signs(sample.order);
+const presets = [
+  [observed, signs(sample.numeric), [0, 0, -1]],
+  [
+    observed,
+    pairs.map(([a, b]) => compareWithNames(mixed[a], mixed[b])),
+    pairs.map(([a, b]) => compareScalar(mixed[a], mixed[b])),
+  ],
+];
 const display = (sign: number) => (sign < 0 ? "−1" : sign > 0 ? "+1" : "0");
 
-function drawGraph(results: number[], valid: boolean, description: string) {
+function drawGraph(labels: string[], results: number[], valid: boolean, description: string) {
   const pos = [
     [160, 35],
     [255, 194],
@@ -43,7 +59,7 @@ function drawGraph(results: number[], valid: boolean, description: string) {
   return svg("0 0 320 230", description, tip + lines.join("") + nodes.join(""));
 }
 
-function report(results: number[]) {
+function report(labels: string[], results: number[]) {
   const table = labels.map(() => labels.map(() => 0));
   for (const [k, [i, j]] of pairs.entries()) {
     table[i][j] = results[k];
@@ -68,15 +84,32 @@ function report(results: number[]) {
 }
 
 export function math(params: URLSearchParams) {
-  const method = initial(params, "method", presets.length);
+  const group = initial(params, "mixed", samples.length);
+  const method = initial(params, "method", methods[group].length);
   // Three base-three digits encode the 27 possible choices of forward signs.
   const code = initial(params, "code", 27, -1);
+  bar.innerHTML =
+    choice("compare-data", "Inputs", ["Strings", "Mixed types"], group) +
+    '<div id="compare-options"></div>';
+  const input = select("compare-data");
+  input.onchange = () => {
+    const group = Number(input.value);
+    showComparisons(group, 0, -1);
+    saveOptions(group ? { mixed: 1, method: 0 } : { method: 0 });
+  };
+  showComparisons(group, method, code);
+}
+
+function showComparisons(group: number, method: number, code: number) {
+  const labels = samples[group];
   const results =
-    code < 0 ? [...presets[method]] : pairs.map((_, k) => (Math.floor(code / 3 ** k) % 3) - 1);
-  bar.innerHTML = pills(
+    code < 0
+      ? [...presets[group][method]]
+      : pairs.map((_, k) => (Math.floor(code / 3 ** k) % 3) - 1);
+  element("compare-options").innerHTML = pills(
     "method",
     "Comparison method",
-    ["Natural sort", "Numeric control", "Illustrative ties"],
+    methods[group],
     method,
   );
   const rows = pairs.map(
@@ -91,20 +124,38 @@ export function math(params: URLSearchParams) {
     <div id="arrows"></div>
     <table><caption id="kind"></caption>
     <thead><tr><th>Pair</th><th>Sign</th><th>Reverse</th></tr></thead>
-    <tbody>${rows.join("")}</tbody></table></div>`;
+    <tbody>${rows.join("")}</tbody></table></div>
+    <p id="compare-note" ${group ? "" : "hidden"}></p>`;
 
   function render(preset: number) {
-    const verdict = report(results);
-    element("arrows").innerHTML = drawGraph(results, verdict.valid, verdict.description);
+    const verdict = report(labels, results);
+    element("arrows").innerHTML = drawGraph(
+      labels,
+      results,
+      verdict.valid,
+      verdict.description,
+    );
     setCaption(verdict.title, verdict.description);
-    element("kind").textContent =
-      ["math.js 15.3.0", "Numeric order", "Synthetic ties"][preset] ?? "Edited signs";
+    const captions = group
+      ? ["math.js 15.3.0", "Lexical type names", "Grouped control"]
+      : ["math.js 15.3.0", "Numeric order", "Synthetic ties"];
+    element("kind").textContent = captions[preset] ?? "Edited signs";
+    if (group)
+      element("compare-note").textContent =
+        [
+          "3n is a BigInt. The first two pairs compare type names. The last compares the values 1 and 3.",
+          "Ordinary text order still puts boolean between bigint and number. All three arrows stay put.",
+          "Only the first arrow flips. Putting Booleans before both numeric types keeps the two numbers in value order.",
+        ][preset] ?? "You changed the signs. Choose a method to restore its comparisons.";
     for (const [i, control] of Array.from(element("method").children).entries()) {
       control.setAttribute("aria-pressed", String(i === preset));
     }
     for (const [k, value] of results.entries()) {
       element<HTMLSelectElement>("sign-" + k).value = String(value);
       element("reverse-" + k).textContent = display(-value);
+      element("reverse-" + k)
+        .closest("tr")
+        ?.toggleAttribute("data-changed", group === 1 && preset === 2 && value !== observed[k]);
     }
   }
 
@@ -113,13 +164,13 @@ export function math(params: URLSearchParams) {
     input.onchange = () => {
       results[k] = Number(input.value);
       const encoded = results.reduce((n, v, i) => n + (v + 1) * 3 ** i, 0);
-      saveOptions({ code: encoded });
+      saveOptions(group ? { mixed: 1, code: encoded } : { code: encoded });
       render(-1);
     };
   }
   onPill("method", (i) => {
-    results.splice(0, 3, ...presets[i]);
-    saveOptions({ method: i });
+    results.splice(0, 3, ...presets[group][i]);
+    saveOptions(group ? { mixed: 1, method: i } : { method: i });
     render(i);
   });
   render(code < 0 ? method : -1);

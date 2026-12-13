@@ -522,6 +522,25 @@ caption {
   gap: 16px;
   padding: 20px 25px;
 }
+#compare-options {
+  max-width: 100%;
+}
+#compare-note {
+  margin: 0 auto;
+  padding: 0 20px 17px;
+  text-align: center;
+  color: var(--soft);
+  font-size: 15px;
+}
+@media (max-width: 385px) {
+  #compare-options .pills button {
+    flex: 1 0 auto;
+  }
+}
+.cycle [data-changed] td {
+  background: var(--mint);
+  color: var(--teal);
+}
 .cycle svg {
   max-height: 235px;
   width: 100%;

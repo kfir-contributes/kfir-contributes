@@ -36,6 +36,10 @@ npm test
 
 The [example](example.ts) searches sixteen strings, prints all six comparisons for the cycle it finds, and checks a numeric ordering of the same inputs as a control. The dependency version is pinned so the failure stays reproducible if upstream changes.
 
+## Does changing the text comparison fix every cycle?
+
+The [mixed-type experiment](mixed.md) replaces just the text comparator in memory. The string cycle goes away. A cycle involving `3n`, `false` and `1` remains. The same test command runs both versions and checks which comparisons change when the two numeric types stay together.
+
 ## Check the checker
 
 The [TypeScript search](cycle.ts) asks the comparator about each pair in both directions. It adds a directed edge only when one comparison is negative and the reverse is positive. A path of two edges with a third edge back to the start gives the three values.

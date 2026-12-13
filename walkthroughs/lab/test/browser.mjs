@@ -575,6 +575,84 @@ try {
     if ([0, 13, 19, 26].includes(code)) await roundTrip("math?code=" + code);
   }
   assert.equal(accepted, 13);
+  const inputs = page.locator("#compare-data");
+  await inputs.focus();
+  await inputs.press("ArrowDown");
+  assert.equal(await inputs.inputValue(), "1");
+  assert.equal(await decision(), "Strict cycle");
+  assert.ok(await inputs.evaluate((control) => document.activeElement === control));
+  await roundTrip("math?mixed=1&method=0");
+  const signsHere = () =>
+    page
+      .locator(".cycle select")
+      .evaluateAll((controls) => controls.map((control) => Number(control.value)));
+  for (const width of [1360, 960, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const label of ["Natural sort", "Lexical control", "Group numbers"]) {
+      await page.getByRole("button", { name: label, exact: true }).click();
+      const grouped = label === "Group numbers";
+      assert.deepEqual(await signsHere(), grouped ? [1, -1, -1] : [-1, -1, -1]);
+      assert.equal(await decision(), grouped ? "Consistent on these inputs" : "Strict cycle");
+      assert.deepEqual(await page.locator("#arrows text").allTextContents(), [
+        "3n",
+        "false",
+        "1",
+      ]);
+      assert.equal(await page.locator(".cycle [data-changed]").count(), grouped ? 1 : 0);
+      if (grouped) {
+        assert.equal(await page.locator("#readout span").innerText(), "false < 1 < 3n");
+        assert.equal(
+          await page.locator(".cycle [data-changed] .code").innerText(),
+          "3n, false",
+        );
+      }
+      const fits = await page.evaluate(() => {
+        const stage = document.getElementById("stage");
+        return (
+          document.documentElement.scrollWidth <= innerWidth + 1 &&
+          stage.scrollWidth <= stage.clientWidth + 1 &&
+          Array.from(stage.querySelectorAll("td")).every(
+            (cell) => cell.scrollWidth <= cell.clientWidth + 1,
+          )
+        );
+      });
+      assert.ok(fits, label + " at " + width);
+    }
+  }
+  await roundTrip("math?mixed=1&method=2");
+  await page.locator("#sign-0").selectOption("-1");
+  assert.equal(await decision(), "Strict cycle");
+  assert.equal(await page.locator(".cycle [data-changed]").count(), 0);
+  await roundTrip("math?mixed=1&code=0");
+  // The same 27 edited tables should work on the mixed inputs. Assign
+  // every digit in the page, then check the URL and verdict independently.
+  const tables = await page.evaluate(() => {
+    const controls = Array.from(document.querySelectorAll(".cycle select"));
+    return Array.from({ length: 27 }, (_, i) => {
+      for (const [k, input] of controls.entries()) {
+        input.value = String((Math.floor(i / 3 ** k) % 3) - 1);
+        input.dispatchEvent(new Event("change"));
+      }
+      return [location.hash, document.querySelector("#readout b").textContent];
+    });
+  });
+  for (const [i, [fragment, verdict]] of tables.entries()) {
+    const signs = [1, 3, 9].map((k) => (Math.floor(i / k) % 3) - 1);
+    assert.equal(fragment, "#math?mixed=1&code=" + i);
+    assert.equal(
+      verdict,
+      valid.has(signs.join())
+        ? "Consistent on these inputs"
+        : signs.includes(0)
+          ? "Inconsistent ties"
+          : "Strict cycle",
+    );
+  }
+  await roundTrip("math?mixed=1&code=26");
+  await inputs.selectOption({ label: "Strings" });
+  assert.equal(await page.locator("#compare-note").isVisible(), false);
+  await roundTrip("math?method=0");
+  await page.setViewportSize({ width: 1200, height: 900 });
   await chapter("mido");
   await page.getByRole("button", { name: "Original", exact: true }).click();
   await page.locator("#event").selectOption("4");
@@ -707,7 +785,7 @@ try {
   await page.waitForFunction(() => location.hash === "#math");
   assert.deepEqual(errors, []);
   console.log(
-    "Eleven chapters, 70 flights, 27 sign tables, 1,024 gap patterns, 32 token settings, 12 callback traces, 6 paired final notes, 4 split outlines, 12 float32 comparisons, 12 gap spacings and 255 responsive views verified offline.",
+    "Eleven chapters, 70 flights, 27 sign tables on two input sets, 1,024 gap patterns, 32 token settings, 12 callback traces, 6 paired final notes, 4 split outlines, 12 float32 comparisons, 12 gap spacings, 3 mixed comparisons and 270 responsive views verified offline.",
   );
 } finally {
   await browser.close();

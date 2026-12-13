@@ -12,9 +12,12 @@ function checkComparison() {
   const { compareNatural } = createRequire(
     new URL("../../natural-order/package.json", import.meta.url),
   )("mathjs");
-  for (const [i, a] of comparison.values.entries()) {
-    for (const [j, b] of comparison.values.entries()) {
-      assert.equal(Math.sign(compareNatural(a, b)), comparison.order[i][j]);
+  // Both natural-sort examples have the same observed six off-diagonal signs.
+  for (const values of [comparison.values, [3n, false, 1]]) {
+    for (const [i, a] of values.entries()) {
+      for (const [j, b] of values.entries()) {
+        assert.equal(Math.sign(compareNatural(a, b)), comparison.order[i][j]);
+      }
     }
   }
 }
