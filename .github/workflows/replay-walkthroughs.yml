@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: 94bb8d47a764f42b97fd7e6542330b99c6be0a50
+          ref: c3891e6ce02821a1dbc968ff008cf746a60a6830
           path: portfolio
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
@@ -163,11 +163,11 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: kfir-contributes/turf
-          ref: 556209452942bd59769c543961aca1597477510f
-          fetch-depth: 3
+          ref: 389ac9c8fa9824693b716ba740074bbe6c8fce53
+          fetch-depth: 4
           path: turf
           persist-credentials: false
-      - name: Rebuild the two Turf versions and compare the offset diagram
+      - name: Rebuild three Turf versions and check joins at corners and along straight edges
         working-directory: turf
         env:
           PNPM_CONFIG_WORKSPACE_CONCURRENCY: "2"
@@ -182,7 +182,11 @@ jobs:
           cp "$dist/index.js" "$dist/before-1735.mjs"
           git switch --detach 556209452942bd59769c543961aca1597477510f
           pnpm --filter @turf/line-offset build
+          cp "$dist/index.js" "$dist/first-join.mjs"
+          git switch --detach 389ac9c8fa9824693b716ba740074bbe6c8fce53
+          pnpm --filter @turf/line-offset build
           pnpm --filter @turf/line-offset test
+          node ../portfolio/walkthroughs/check-straight-offsets.mjs "$dist/first-join.mjs" "$dist/index.js"
           node ../portfolio/walkthroughs/offset.mjs "$dist/before-1735.mjs" "$dist/index.js"
           node ../portfolio/walkthroughs/check-offsets.mjs "$dist/before-1735.mjs" "$dist/index.js"
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
@@ -258,8 +262,9 @@ jobs:
           node test/replay.mjs libraries
           dist=../../../turf/packages/turf-line-offset/dist
           node test/replay.mjs turf "$dist/before-1735.mjs" "$dist/index.js"
+          node test/replay.mjs split "$dist/first-join.mjs" "$dist/index.js"
           node test/replay.mjs polylabel ../../../polylabel/before.mjs ../../../polylabel/polylabel.js
-          echo "1ab93316f4b1a09dfa99e8d7e6c82858d54d0c68db75a911211bc55a4d57b913  dist/index.html" | sha256sum --check
+          echo "cf3c722d8e7249c853aa6e17582c2e708d6e6fe143d3a763a1462785eb2ea50c  dist/index.html" | sha256sum --check
       - name: Exercise all eleven chapters offline in Chrome
         working-directory: portfolio/walkthroughs/lab
         run: |
@@ -308,7 +313,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: 94bb8d47a764f42b97fd7e6542330b99c6be0a50
+          ref: c3891e6ce02821a1dbc968ff008cf746a60a6830
           path: portfolio
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
