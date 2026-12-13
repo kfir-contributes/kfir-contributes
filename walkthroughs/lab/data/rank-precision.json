@@ -1,0 +1,92 @@
+{
+  "run": "https://github.com/kfir-contributes/bottleneck/actions/runs/49049726660/job/150875613396",
+  "previous": "83525909d6e4233044c7f4242e32fe97593d07e4",
+  "candidate": "00ff2ff104e75cfaeb5f3225b6c8a88d623af144",
+  "measurementRevision": "0f219407bdad5e2863e42c039edaeeb9129997bc",
+  "rows": [
+    {
+      "window": 8388610,
+      "leadingGap": false,
+      "start": [
+        1,
+        1,
+        0,
+        -1
+      ],
+      "scan": [
+        1.000000238418579,
+        0.9999997615814209,
+        -2.384185791015625e-7,
+        -1
+      ],
+      "blocks": [
+        1,
+        0.9999997615814209,
+        -2.384185791015625e-7,
+        -1
+      ],
+      "fixed": [
+        1,
+        0.9999998807907104,
+        -2.3841855067985307e-7,
+        -1
+      ]
+    },
+    {
+      "window": 16777217,
+      "leadingGap": true,
+      "start": [
+        0,
+        1,
+        -1,
+        0
+      ],
+      "scan": [
+        0,
+        1.000000238418579,
+        -1,
+        0
+      ],
+      "blocks": [
+        null,
+        1,
+        -1,
+        0
+      ],
+      "fixed": [
+        null,
+        1,
+        -1,
+        0
+      ]
+    },
+    {
+      "window": 16777218,
+      "leadingGap": false,
+      "start": [
+        0,
+        1,
+        -1,
+        0
+      ],
+      "scan": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "blocks": [
+        -5.960464477539063e-8,
+        0.9999998807907104,
+        -1,
+        -5.960464477539063e-8
+      ],
+      "fixed": [
+        0,
+        1,
+        -1,
+        0
+      ]
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { blockRanks, lastRankable, scanRank } from "../src/rank.ts";
+import { blockRanks, lastRankable, scanRank, wideRank } from "../src/rank.ts";
+import precision from "../data/rank-precision.json" with { type: "json" };
 
 test("every six-value sequence agrees with the direct scan at every step", () => {
   const symbols = [null, -2, 0, 5];
@@ -104,4 +105,64 @@ test("an isolated last value must not hide the first result of the new block", (
   assert.equal(lastRankable([511, 1023], 512, 2, 511), null);
   assert.equal(lastRankable([0, 510, 1023], 512, 2, 511), null);
   assert.throws(() => lastRankable([0], 4, 0, 0), RangeError);
+});
+
+test("compressed zero runs give the same rank as sorting the entire window", () => {
+  for (const width of [4, 5, 17, 512]) {
+    for (const gap of [false, true]) {
+      for (let code = 0; code < 3 ** 4; code++) {
+        const tail = Array.from({ length: 4 }, (_, i) => (Math.floor(code / 3 ** i) % 3) - 1);
+        const values = [...Array(width - 1).fill(0), ...tail];
+        if (gap) values[0] = null;
+        for (let i = 0; i < tail.length; i++) {
+          const actual = wideRank(width, gap, tail, i);
+          const window = values.slice(i, i + width);
+          const sorted = window.filter((x) => x !== null).sort((a, b) => a - b);
+          const first = sorted.indexOf(tail[i]);
+          const last = sorted.lastIndexOf(tail[i]);
+          const score =
+            sorted.length < width ? null : Math.fround((first + last) / (width - 1) - 1);
+          assert.deepEqual(actual, {
+            value: tail[i],
+            missing: width - sorted.length,
+            below: first,
+            tied: last - first,
+            above: sorted.length - 1 - last,
+            score,
+          });
+        }
+      }
+    }
+  }
+  assert.equal(wideRank(1, true, [3], 0).score, 0);
+  for (const index of [-1, 0.5, 4]) {
+    assert.throws(() => wideRank(4, true, [0, 1, -1, 0], index), RangeError);
+  }
+});
+
+test("single-precision rounding reproduces the two earlier algorithms on native inputs", () => {
+  const f = Math.fround;
+  let changedAfterAppend = 0;
+  let checked = 0;
+  for (const { window, leadingGap, start, scan, blocks, fixed } of precision.rows) {
+    for (const i of start.keys()) {
+      const counts = wideRank(window, leadingGap, start, i);
+      const { below, tied, missing, score } = counts;
+      // A float32 accumulator stops changing at 2^24 increments.
+      const max = 2 ** 24;
+      const n = Math.min(max, window - missing);
+      const g = 2 * Math.min(max, below);
+      const e = Math.min(max, tied + 1);
+      const normalize = (rank, count) => f(2 * (f(rank / count) - 0.5));
+      const short = n < f(window) ? null : normalize(f(0.5 * (f(g + e) - 1)), n - 1);
+      const long = missing ? null : normalize(f(below + tied / 2), window - 1);
+      assert.equal(short, scan[i]);
+      assert.equal(long, blocks[i]);
+      assert.equal(score, fixed[i]);
+      if (short !== long) changedAfterAppend++;
+      checked++;
+    }
+  }
+  assert.equal(checked, 12);
+  assert.equal(changedAfterAppend, 7);
 });

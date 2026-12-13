@@ -1281,10 +1281,39 @@ caption {
 #gap-reset:hover {
   background: var(--wash);
 }
-@media (max-width: 440px) {
+.rank-wide table {
+  width: min(100%, 530px);
+  margin: 15px auto;
+}
+.rank-wide th,
+.rank-wide td {
+  padding: 8px 5px;
+}
+.rank-wide small {
+  display: block;
+  color: var(--soft);
+  font-weight: 400;
+}
+.rank-wide td {
+  width: 38%;
+  font-weight: 600;
+}
+.rank-wide .differs {
+  color: var(--orange);
+  background: var(--peach);
+}
+.rank-wide .matches {
+  color: var(--teal);
+}
+@media (max-width: 540px) {
+  .rank-wide th,
+  .rank-wide td {
+    font-size: clamp(12.5px, 3.5vw, 14px);
+    padding-inline: 1px;
+  }
   #rank-mode {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, 1fr);
   }
   #rank-mode button {
     padding-inline: 4px;

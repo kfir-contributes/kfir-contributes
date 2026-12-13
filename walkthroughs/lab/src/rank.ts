@@ -113,3 +113,30 @@ export function blockRanks(values: readonly Value[], width: number, minimum: num
   }
   return result;
 }
+
+// The long inputs consist of zeroes, an optional gap at position zero
+// and four known arrivals. Collapse the zero run into one count. Appending
+// 125 more observations cannot change any of these four windows.
+export function wideRank(
+  width: number,
+  leadingGap: boolean,
+  arrivals: readonly number[],
+  step: number,
+) {
+  checkWindow(width, width);
+  if (!Number.isInteger(step) || step < 0 || step >= arrivals.length || step >= width) {
+    throw new RangeError("Expected a window ending in the recorded prefix");
+  }
+  const value = arrivals[step];
+  const missing = width > 1 && leadingGap && step === 0 ? 1 : 0;
+  const zeros = width - 1 - step - missing;
+  let below = value > 0 ? zeros : 0;
+  let above = value < 0 ? zeros : 0;
+  for (const x of arrivals.slice(0, step)) {
+    if (x < value) below++;
+    if (x > value) above++;
+  }
+  const tied = width - 1 - missing - below - above;
+  const score = missing ? null : width === 1 ? 0 : Math.fround((below - above) / (width - 1));
+  return { value, missing, below, tied, above, score };
+}

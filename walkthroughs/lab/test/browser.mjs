@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
+import precision from "../data/rank-precision.json" with { type: "json" };
 import cases from "../src/cases.json" with { type: "json" };
 
 const launchOptions = process.env.CHROME_PATH
@@ -167,6 +168,54 @@ try {
     return seen;
   });
   assert.equal(gapStates, 1024);
+  await page.getByRole("button", { name: "Float32" }).click();
+  const cells = page.locator(".rank-wide output");
+  assert.deepEqual(await cells.allTextContents(), ["NaN", "-5.9604645e-8", "0", "0"]);
+  await roundTrip("ranks?view=3&sample=2&result=0");
+  const sample = page.locator("#wide-case");
+  const result = page.locator("#wide-step");
+  await sample.selectOption({ label: "One gap" });
+  assert.equal(await decision(), "Expected NaN");
+  assert.deepEqual(await cells.allTextContents(), ["0", "NaN", "NaN", "NaN"]);
+  await result.focus();
+  await result.press("ArrowDown");
+  assert.equal(await decision(), "Expected 1");
+  await roundTrip("ranks?view=3&sample=1&result=1");
+  for (const width of [1360, 960, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const [i, row] of precision.rows.entries()) {
+      await sample.selectOption({ value: String(i) });
+      for (const j of row.start.keys()) {
+        await result.selectOption({ value: String(j) });
+        const expected = [row.scan[j], row.blocks[j], row.fixed[j], row.fixed[j]];
+        const titles = await page
+          .locator(".rank-wide td")
+          .evaluateAll((items) =>
+            items.map((item) => (item.title === "NaN" ? null : Number(item.title))),
+          );
+        assert.deepEqual(titles, expected);
+        const flags = await page
+          .locator(".rank-wide td")
+          .evaluateAll((items) => items.map((item) => item.classList.contains("differs")));
+        assert.deepEqual(
+          flags,
+          expected.map((v) => v !== row.fixed[j]),
+        );
+        const ok = await page.evaluate(() => {
+          const stage = document.getElementById("stage");
+          return (
+            document.documentElement.scrollWidth <= innerWidth &&
+            stage.scrollWidth <= stage.clientWidth + 1 &&
+            Array.from(stage.querySelectorAll("td")).every(
+              (td) => td.scrollWidth <= td.clientWidth + 1,
+            )
+          );
+        });
+        assert.ok(ok, `Float32 at ${width}, sample ${i}, result ${j}`);
+      }
+    }
+  }
+  await roundTrip("ranks?view=3&sample=2&result=3");
   await page.setViewportSize({ width: 1200, height: 900 });
 
   await chapter("lark");
@@ -491,7 +540,7 @@ try {
   await page.waitForFunction(() => location.hash === "#math");
   assert.deepEqual(errors, []);
   console.log(
-    "Eleven chapters, 70 flights, 27 sign tables, 1,024 gap patterns, 32 token settings, 12 callback traces and 70 responsive views verified offline.",
+    "Eleven chapters, 70 flights, 27 sign tables, 1,024 gap patterns, 32 token settings, 12 callback traces, 12 float32 comparisons and 130 responsive views verified offline.",
   );
 } finally {
   await browser.close();

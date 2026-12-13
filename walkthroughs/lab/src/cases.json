@@ -66,14 +66,14 @@
     "title": "What changed in the last step?",
     "lead": "A rolling rank tells you how the newest value compares with its neighbors. When the window moves one place, most numbers stay put. Recounting them all gets expensive.",
     "lesson": "A Fenwick tree stores counts for ranges of values. Two lookups count earlier values below the newest one and those at or below it. That gives ties their average rank. Overlapping blocks keep memory proportional to the window size.",
-    "proof": "The patch matched 3,623,724 results on 720 arrays. On one Linux runner, ranking 32,768 random values with a window of 4,096 took 7.39 ms, down from 317.03 ms.",
-    "limit": "The demo uses width four. The C code keeps the original scan below 512. In a separate 8,388,609-wide float32 test, integer counts recovered the exact maximum of 1.",
+    "proof": "The revision matched the original on 720 arrays with 3,623,724 outputs. At width 4,096 the timing study went from 317.03 ms to 7.39 ms. A separate run with the precision fix went from 342.59 ms to 8.25 ms.",
+    "limit": "Small windows still use a scan. Float32 shows results from the C extension. The browser checks them by counting a run of zeroes in one step.",
     "walk": "https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/moving-ranks.md",
-    "source": "https://github.com/kfir-contributes/bottleneck/compare/e369acbfaeb3bf4c84864a8613f7b1271fb39b74...83525909d6e4233044c7f4242e32fe97593d07e4",
+    "source": "https://github.com/kfir-contributes/bottleneck/compare/e369acbfaeb3bf4c84864a8613f7b1271fb39b74...00ff2ff104e75cfaeb5f3225b6c8a88d623af144",
     "issue": "https://github.com/pydata/bottleneck/issues/466",
-    "checks": "https://github.com/kfir-contributes/bottleneck/actions/runs/49038880886",
-    "brief": "Reusing counts cut one 4,096-wide rank benchmark from 317 ms to 7.39 ms. The patch matched 3,623,724 original results.",
-    "hint": "Step 4 ends in a tie. In Missing data, turn off position 1. The only valid result disappears. Then compare small and large windows in Linux timings."
+    "checks": "https://github.com/kfir-contributes/bottleneck/actions/runs/49049726660",
+    "brief": "One 4,096-wide benchmark fell from 317 ms to 7.39 ms. A second study caught a case where adding later readings changed earlier ranks.",
+    "hint": "Select Float32. A window of zeroes should rank zero even if you append more values. Choose One gap to see when a missing rank is correct."
   },
   {
     "id": "sql",

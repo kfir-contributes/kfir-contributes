@@ -1,6 +1,7 @@
 import { bar, choice, onPill, pills, select, setCaption, stage, element } from "./controls.ts";
-import { blockRanks, lastRankable, scanRank } from "./rank.ts";
+import { blockRanks, lastRankable, scanRank, wideRank } from "./rank.ts";
 import { initial, saveOptions } from "./route.ts";
+import precision from "../data/rank-precision.json";
 import timings from "../data/rank-times.json";
 
 const sequence = [4, 1, 3, 4, null, 2, 2, 6, 1, 2];
@@ -117,11 +118,54 @@ function showTimings(dataset: number, size: number) {
   );
 }
 
+const starts = ["New high", "One gap", "All equal"];
+
+function showPrecision(example: number, step: number) {
+  const { window, leadingGap, start, scan, blocks, fixed } = precision.rows[example];
+  const { value, missing, below, tied, above, score } = wideRank(
+    window,
+    leadingGap,
+    start,
+    step,
+  );
+  const count = (n: number) => n.toLocaleString("en-US");
+  const display = (n: number | null) => (n === null ? "NaN" : String(+n.toPrecision(8)));
+  function cell(n: number | null) {
+    const different = n !== score;
+    const label = different ? "Differs from expected" : "Matches expected";
+    return `<td class="${different ? "differs" : "matches"}" title="${n ?? "NaN"}">
+      <output aria-label="${display(n)}, ${label}">${display(n)}</output></td>`;
+  }
+  // Both corrected paths were checked against the same exact fractions.
+  stage.innerHTML = `<div class="rank-window rank-wide">
+    <h3>Can later data change an earlier rank?</h3>
+    <p>Window ${step + 1} ends in <b>${value}</b> and spans ${count(window)} positions.</p>
+    <p>${count(below)} lower · ${count(tied)} tied · ${count(above)} higher${missing ? " · 1 missing" : ""}</p>
+    <table aria-label="Recorded float32 results for the same window">
+      <thead><tr><th scope="col">Version</th><th scope="col">4 windows<small>Scan</small></th><th scope="col">129 windows<small>Blocks</small></th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Earlier</th>${cell(scan[step])}${cell(blocks[step])}</tr>
+        <tr><th scope="row">Revised</th>${cell(fixed[step])}${cell(fixed[step])}</tr>
+      </tbody>
+    </table>
+    <p>Appending 125 values switches algorithms. Both runs share the first four windows.</p>
+    </div>`;
+  const reason = missing
+    ? "The first observation is missing. Every position is required, so this window has no rank."
+    : `Subtract the higher count from the lower count, then divide by ${count(window - 1)} earlier values.`;
+  setCaption(`Expected ${display(score)}`, reason);
+}
+
 export function ranks(params: URLSearchParams) {
-  let view = initial(params, "view", 3);
+  let view = initial(params, "view", 4);
   let mask = initial(params, "mask", 1 << sample.length, firstOnly);
   bar.innerHTML =
-    pills("rank-mode", "Example", ["Slide window", "Linux timings", "Missing data"], view) +
+    pills(
+      "rank-mode",
+      "Example",
+      ["Slide window", "Linux timings", "Missing data", "Float32"],
+      view,
+    ) +
     '<span id="rank-inputs" class="rank-inputs">' +
     choice(
       "rank-step",
@@ -145,17 +189,27 @@ export function ranks(params: URLSearchParams) {
     ) +
     '</span><span id="gap-inputs" class="rank-inputs">' +
     choice("gap-min", "Minimum", ["1", "2", "3", "4"], initial(params, "need", width, 1)) +
-    '<button id="gap-reset" type="button">Reset gaps</button></span>';
+    '<button id="gap-reset" type="button">Reset gaps</button></span>' +
+    '<span id="wide-inputs" class="rank-inputs">' +
+    choice("wide-case", "First window", starts, initial(params, "sample", starts.length, 2)) +
+    choice("wide-step", "Result", ["1", "2", "3", "4"], initial(params, "result", 4)) +
+    "</span>";
   const step = select("rank-step"),
     min = select("rank-min");
   const data = select("rank-data"),
     size = select("rank-size");
   const need = select("gap-min");
+  const example = select("wide-case"),
+    result = select("wide-step");
   function render(update: boolean) {
     element("rank-inputs").hidden = view !== 0;
     element("time-inputs").hidden = view !== 1;
     element("gap-inputs").hidden = view !== 2;
-    if (view === 2) {
+    element("wide-inputs").hidden = view !== 3;
+    if (view === 3) {
+      showPrecision(+example.value, +result.value);
+      if (update) saveOptions({ view, sample: example.value, result: result.value });
+    } else if (view === 2) {
       showGaps(mask, +need.value + 1, (i) => {
         mask ^= 1 << i;
         render(true);
@@ -178,6 +232,7 @@ export function ranks(params: URLSearchParams) {
     need.value = "1";
     render(true);
   };
-  for (const control of [step, min, data, size, need]) control.onchange = () => render(true);
+  for (const control of [step, min, data, size, need, example, result])
+    control.onchange = () => render(true);
   render(false);
 }
