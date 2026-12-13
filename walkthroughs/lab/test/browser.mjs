@@ -79,6 +79,38 @@ try {
     "Correct offsets",
   ]);
   await roundTrip("turf?shape=2&reverse=0");
+  await page.getByRole("button", { name: "Split side", exact: true }).click();
+  assert.equal(await page.locator("#corner").isVisible(), false);
+  assert.equal(await page.locator("#copy-point").isVisible(), false);
+  const zero = "0° along the side";
+  const drift = [
+    ["30.594° along the side", "20.396° along the side"],
+    ["1.061° along the side", zero],
+  ];
+  for (const width of [1360, 960, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const [example, labels] of drift.entries()) {
+      await page.locator("#split").selectOption(String(example));
+      for (const [index, label] of labels.entries()) {
+        await page.locator("#reverse").setChecked(Boolean(index));
+        assert.deepEqual(await page.locator(".split-plots small").allTextContents(), [
+          label,
+          zero,
+        ]);
+        assert.equal(
+          await page.locator(".split-plots .before").count(),
+          Number(label !== zero),
+        );
+        assert.match(await page.locator("#readout").innerText(), /1° distance/);
+        assert.ok(
+          await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+        );
+      }
+    }
+  }
+  await roundTrip("turf?shape=3&split=1&reverse=1");
+  await page.locator("#reverse").uncheck();
+  await page.setViewportSize({ width: 1200, height: 900 });
   await page.getByRole("button", { name: "Rectangle" }).click();
   assert.equal(await page.locator("#copy-point").isChecked(), false);
   assert.match(await page.locator(".plots").innerText(), /Gap of 1.414°/);
@@ -630,7 +662,7 @@ try {
   await page.waitForFunction(() => location.hash === "#math");
   assert.deepEqual(errors, []);
   console.log(
-    "Eleven chapters, 70 flights, 27 sign tables, 1,024 gap patterns, 32 token settings, 12 callback traces, 6 paired final notes, 12 float32 comparisons and 175 responsive views verified offline.",
+    "Eleven chapters, 70 flights, 27 sign tables, 1,024 gap patterns, 32 token settings, 12 callback traces, 6 paired final notes, 4 split outlines, 12 float32 comparisons and 195 responsive views verified offline.",
   );
 } finally {
   await browser.close();

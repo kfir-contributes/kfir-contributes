@@ -683,6 +683,11 @@ caption {
     gap: 10px 14px;
     padding: 12px;
   }
+  #shape {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+  }
   .check {
     font-size: 14px;
   }
@@ -1086,6 +1091,19 @@ caption {
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
+@media (max-width: 460px) {
+  .split-plots {
+    grid-template-columns: 1fr;
+  }
+  .split-plots .plot + .plot {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+  .split-plots .plot svg {
+    max-height: 180px;
+  }
+}
+
 @media (max-width: 550px) {
   .flight {
     grid-template-columns: 1fr;

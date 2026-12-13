@@ -30,3 +30,17 @@ export function worstOffset(input: Point[], output: Point[], distance: number) {
 export function copyStart(line: Point[]) {
   return [...line.slice(0, -1), line[0]];
 }
+
+// A split on a straight side should move only across the side. Projection
+// onto its direction detects motion that a perpendicular distance misses.
+export function splitDisplacement(input: Point[], point: Point, distance: number) {
+  const [[x, y], [x2, y2]] = input;
+  const length = Math.hypot(x2 - x, y2 - y);
+  if (!length) throw new Error("Expected a nonzero edge");
+  const dx = (x2 - x) / length;
+  const dy = (y2 - y) / length;
+  return {
+    target: [x + distance * dy, y - distance * dx],
+    drift: Math.abs((point[0] - x) * dx + (point[1] - y) * dy),
+  };
+}

@@ -1,6 +1,7 @@
 import geom from "../data/offsets.json";
 import step from "../data/open-offsets.json";
-import { copyStart, worstOffset } from "./offset.ts";
+import splits from "../data/split-offsets.json";
+import { copyStart, splitDisplacement, worstOffset } from "./offset.ts";
 import type { Point } from "./plot.ts";
 import wms from "../data/wms.json";
 import polygons from "../data/radii.json";
@@ -9,25 +10,74 @@ import { good, bad, ink, blue, svg, grid, drawLine, dot, transform, plot } from 
 import { initial, saveOptions } from "./route.ts";
 export function turf(params: URLSearchParams) {
   const openShape = geom.length;
-  let shape = initial(params, "shape", openShape + 1);
+  const splitShape = openShape + 1;
+  let shape = initial(params, "shape", splitShape + 1);
   bar.innerHTML =
-    pills("shape", "Path", ["Rectangle", "Concave", "Open step"], shape) +
+    pills("shape", "Path", ["Rectangle", "Concave", "Open step", "Split side"], shape) +
+    choice(
+      "split",
+      "Example",
+      ["Tilted rectangle", "Triangle"],
+      initial(params, "split", splits.length),
+    ) +
     '<label id="start-label" class="select">Start <select id="corner"></select></label>' +
     '<label class="check"><input type="checkbox" id="reverse">Reverse path</label>' +
     '<label id="copy-label" class="check"><input type="checkbox" id="copy-point">Copy first point to last</label>';
   const corner = select("corner");
+  const split = select("split");
   const reverse = element<HTMLInputElement>("reverse");
   const copy = element<HTMLInputElement>("copy-point");
   function chooseShape() {
-    const open = shape === openShape;
-    element("start-label").hidden = open;
-    element("copy-label").hidden = open;
+    const canRotate = shape < openShape;
+    split.labels[0].hidden = shape !== splitShape;
+    element("start-label").hidden = !canRotate;
+    element("copy-label").hidden = !canRotate;
     corner.innerHTML = (geom[shape] ?? [])
       .map((_, i) => '<option value="' + i + '">Corner ' + (i + 1) + "</option>")
       .join("");
-    if (open) copy.checked = false;
+    if (!canRotate) copy.checked = false;
   }
+  function renderSplit() {
+    const sample = splits[+split.value][Number(reverse.checked)];
+    const { input, previous, revised, d } = sample;
+    const { xy } = transform([...input, ...previous, ...revised], 340, 220, 19);
+    function chart(output: Point[], title: string, key: string) {
+      const { target, drift } = splitDisplacement(input, output[0], d);
+      const moved = drift > 1e-9;
+      const color = moved ? bad : good;
+      const label = moved ? drift.toFixed(3) + "° along the side" : "0° along the side";
+      let image =
+        grid(key) +
+        drawLine(input.map(xy), "#73889c", 1.7, "#d7e4ed88", "6 4") +
+        drawLine(output.map(xy), color, 3.4);
+      if (moved) {
+        image += drawLine([xy(target), xy(output[0])], blue, 2.6, "none", "4 4");
+        image += dot(xy(target), blue, 6);
+      }
+      image += dot(xy(output[0]), color, 6);
+      return plot(
+        title,
+        svg("0 0 340 220", title + ". " + label, image),
+        label,
+        moved ? "before" : "after",
+      );
+    }
+    stage.innerHTML =
+      '<div class="plots split-plots">' +
+      chart(previous, "First patch", "before") +
+      chart(revised, "Revised", "after") +
+      "</div>";
+    const moved = splitDisplacement(input, previous[0], d).drift > 1e-9;
+    setCaption(
+      "Both offsets pass the 1° distance check",
+      moved
+        ? "The red dot slid along the side. Blue marks the expected split. Reverse the path to test it again."
+        : "Reversing the triangle hides the error. Both points land on the expected split.",
+    );
+  }
+
   function render() {
+    if (shape === splitShape) return renderSplit();
     const open = shape === openShape;
     const directions = open ? step : geom[shape][+corner.value];
     const d = directions[Number(reverse.checked)];
@@ -90,7 +140,8 @@ export function turf(params: URLSearchParams) {
   function update() {
     saveOptions({
       shape,
-      ...(shape === openShape ? {} : { corner: corner.value }),
+      ...(shape < openShape ? { corner: corner.value } : {}),
+      ...(shape === splitShape ? { split: split.value } : {}),
       reverse: Number(reverse.checked),
       ...(copy.checked ? { copy: 1 } : {}),
     });
@@ -102,12 +153,12 @@ export function turf(params: URLSearchParams) {
     update();
   });
   chooseShape();
-  if (shape !== openShape) {
+  if (shape < openShape) {
     corner.value = String(initial(params, "corner", geom[shape].length));
     copy.checked = Boolean(initial(params, "copy", 2));
   }
   reverse.checked = Boolean(initial(params, "reverse", 2));
-  corner.onchange = reverse.onchange = copy.onchange = update;
+  split.onchange = corner.onchange = reverse.onchange = copy.onchange = update;
   render();
 }
 

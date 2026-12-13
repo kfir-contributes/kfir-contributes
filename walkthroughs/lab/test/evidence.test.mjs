@@ -9,7 +9,8 @@ import traces from "../data/albums.json" with { type: "json" };
 import handoff from "../data/midi-handoff.json" with { type: "json" };
 import offsets from "../data/offsets.json" with { type: "json" };
 import steps from "../data/open-offsets.json" with { type: "json" };
-import { copyStart, worstOffset } from "../src/offset.ts";
+import splits from "../data/split-offsets.json" with { type: "json" };
+import { copyStart, splitDisplacement, worstOffset } from "../src/offset.ts";
 import settings from "../data/settings.json" with { type: "json" };
 import gaps from "../data/schemas.json" with { type: "json" };
 import comparison from "../data/comparison.json" with { type: "json" };
@@ -150,6 +151,31 @@ test("copying a point closes all 20 examples at the wrong offset", () => {
     assert.equal(worstOffset(input, shortcut, d).error, 1);
     assert.equal(worstOffset(input, after, d).error, 0);
     assert.deepEqual(before, original);
+  }
+});
+
+test("a split can move along a straight side while all normal distances still match", () => {
+  // On the tilted rectangle the displacement along (1,5) has length
+  // six steps in one direction and four in reverse. On the triangle it is 3/4 of a diagonal.
+  const expected = [
+    [6 * Math.sqrt(26), 4 * Math.sqrt(26)],
+    [0.75 * Math.SQRT2, 0],
+  ];
+  for (const [shape, records] of splits.entries()) {
+    for (const [reverse, { input, d, previous, revised }] of records.entries()) {
+      for (const points of [previous, revised]) {
+        assert.deepEqual(points[0], points.at(-1));
+        assert.ok(worstOffset(input, points, d).error < 1e-12);
+      }
+      const { drift, target } = splitDisplacement(input, previous[0], d);
+      assert.ok(Math.abs(drift - expected[shape][reverse]) < 1e-12);
+      assert.ok(splitDisplacement(input, revised[0], d).drift < 1e-12);
+      assert.ok(Math.hypot(target[0] - revised[0][0], target[1] - revised[0][1]) < 1e-12);
+      const opposite = records[1 - reverse].revised.toReversed();
+      revised.forEach(([x, y], i) => {
+        assert.ok(Math.hypot(x - opposite[i][0], y - opposite[i][1]) < 1e-12);
+      });
+    }
   }
 });
 

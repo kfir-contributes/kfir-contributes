@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 import offsets from "../data/offsets.json" with { type: "json" };
+import splits from "../data/split-offsets.json" with { type: "json" };
 import steps from "../data/open-offsets.json" with { type: "json" };
 import gaps from "../data/schemas.json" with { type: "json" };
 import comparison from "../data/comparison.json" with { type: "json" };
@@ -83,7 +84,18 @@ const [project, ...paths] = process.argv.slice(2);
 if (project === "libraries" && paths.length === 0) {
   checkComparison();
   checkSchemas();
+} else if (project === "split" && paths.length === 2) {
+  for (const [index, revision] of ["previous", "revised"].entries()) {
+    const { lineOffset } = await import(pathToFileURL(paths[index]).href);
+    for (const record of splits.flat()) {
+      const line = { type: "LineString", coordinates: structuredClone(record.input) };
+      const result = lineOffset(line, record.d, { units: "degrees" });
+      assert.deepEqual(line.coordinates, record.input);
+      assert.deepEqual(result.geometry.coordinates, record[revision]);
+    }
+  }
 } else if (["turf", "polylabel"].includes(project) && paths.length === 2) {
   await checkGeometry(project, paths);
-} else throw new Error("Pass libraries, or turf/polylabel followed by both module paths.");
+} else
+  throw new Error("Pass libraries, or turf/split/polylabel followed by both module paths.");
 console.log(project, "matched the recorded results.");

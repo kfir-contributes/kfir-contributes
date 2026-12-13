@@ -8,15 +8,15 @@
     "icon": "M4 4H20V20H4ZM8 7V16H16V7",
     "title": "Where did the corner go?",
     "lead": "A shifted outline should still meet at its first corner. Joining the two loose ends can hide a second error. Each edge also has to stay the right distance from the original.",
-    "lesson": "Two neighboring edges determine each corner. The first corner of a closed line needs its last edge too. Keeping each segment intact prevents an earlier join from erasing the direction of a short edge.",
-    "proof": "The patch passed all 8,640 signed-distance checks on a small grid. Copying the first point to the end closed the gap but failed every one of the 3,744 closed cases.",
+    "lesson": "Use both edges at every corner. On a nearly straight side, the two shifted lines almost coincide. Their shifts give a stable way to locate the split.",
+    "proof": "The revision passed 8,640 grid checks and preserved the original corners across 131,250 split sides. The previous patch misplaced the split in 7,250 of those cases.",
     "limit": "The calculation uses planar coordinates. It does not resolve self-intersections or define behavior for a zero-length edge.",
     "walk": "https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/closed-line-offsets.md",
     "source": "https://github.com/Turfjs/turf/pull/3224/files",
     "issue": "https://github.com/Turfjs/turf/pull/3224",
-    "checks": "https://github.com/kfir-contributes/turf/actions/runs/49020569908",
+    "checks": "https://github.com/kfir-contributes/turf/actions/runs/49065391537",
     "brief": "A closed line can meet at the wrong corner. Joining intact shifted segments fixed the gap and a short-edge error. All 8,640 grid cases passed.",
-    "hint": "On Rectangle, select Copy first point to last. The corner is still off by a degree. Choose Open step and reverse the path to see why segment direction matters."
+    "hint": "Choose Split side and reverse the path. Both versions close the outline at the right distance. Only one keeps the extra point from sliding along the side."
   },
   {
     "id": "leaflet",

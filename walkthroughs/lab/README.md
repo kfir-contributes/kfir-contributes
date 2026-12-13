@@ -4,7 +4,7 @@ Change an input and inspect the result. The viewer is a single offline HTML file
 
 ## A short tour
 
-1. **Turf** opens with a gap. Select **Copy first point to last**. Both ends now meet, yet one edge misses its target. Choose **Open step** and reverse the path to expose an error that depends on the order of the joins.
+1. **Turf** opens with a gap. Select **Copy first point to last**. Both ends now meet, yet one edge misses its target. Choose **Open step** and reverse the path to expose an error that depends on the order of the joins. Then try **Split side**. Both outlines close at the correct offset. The first patch can still move a point along that side.
 2. **SQLFluff** opens with an `ALTER DATABASE` statement that became two commands without a parse error. Compare the actual statement text with PostgreSQL, then try **Quoted semicolon**. A command inside a quoted string is data.
 3. **math.js** shows three strings that each precede the next. Choose **Illustrative ties** to see why looking only for a strict cycle misses some errors. Edit any of the three signs to run the [order checker](../natural-order/audit.md) in the page.
 4. **MapLibre** shows a sidebar opening during a map flight. Move the sidebar to the other edge and watch the destination land on the opposite side of the center line.
@@ -32,6 +32,7 @@ The URL fragment stores the selected case and controls. Append any of these to t
 | `#turf?shape=1&corner=5&reverse=1` | An offset at the last corner of a reversed concave outline |
 | `#turf?copy=1` | A shortcut that closes the gap at the wrong corner |
 | `#turf?shape=2&reverse=0` | An open line with a one-unit middle segment |
+| `#turf?shape=3&split=0&reverse=0` | The first patch moves a point 30.594° along a straight side. Reverse the path, then try **Triangle**. |
 | `#lark?form=1&size=7&path=75` | The 76th of 256 paths through two named rules, with the same visible letters |
 | `#lark?form=2&size=2&path=4` | Three letters, eight valid paths and sixteen results before the fix |
 | `#lark?form=3&left=1&right=2&order=0` | Both rules read `ab`. The left one should keep `a`, the right one `b`. |
@@ -59,6 +60,7 @@ The URL fragment stores the selected case and controls. Append any of these to t
 - The [rolling-rank model](src/rank.ts) evaluates a scan and a frequency tree in the browser. It uses a four-value window to make each step visible. The native implementation uses this approach for large windows. The [rank tests](test/rank.test.mjs) check the last qualifying position against direct window counts for 536,034 combinations of missing values, widths, minimum counts and overlaps. [Saved timings](data/rank-times.json) come from the paired Linux run described in the [walkthrough](../moving-ranks.md). The viewer never times JavaScript to estimate C performance.
 - **Float32** shows the [recorded outputs](data/rank-precision.json) for three inputs. The [rank tests](test/rank.test.mjs) compare the compressed inputs with 2,592 sorted windows and reproduce the earlier rounding errors. The [replay](test/precision.py) checks all 36 entries against the [native comparison](../moving-ranks.md#can-later-values-change-an-earlier-rank).
 - The [comparator](src/comparison.ts) runs the same TypeScript verifier as the [exhaustive tests](../natural-order/audit.test.ts). The natural sort preset uses signs measured with math.js 15.3.0. Edited signs and the tie example are experiments.
+- **Split side** shows four [recorded comparisons](data/split-offsets.json) from the first closed-line fix and the revision for shallow turns. [Projecting the displacement along the edge](src/offset.ts) reveals changes that a perpendicular test cannot see. The [replay](../check-straight-offsets.mjs) inserts points on 131,250 sides and checks a further 20,160 angles. [Rebuild the three modules](../closed-line-offsets.md#reproduce-the-diagram-from-both-builds).
 - The [Leaflet panel](src/geometry.ts) reads [bounding boxes](data/wms.json) from the merged commit and its parent. It draws the regions a server would return. [Replay the two revisions](../leaflet-wms.md) to check the values and the `SRS` and `CRS` parameters after each protocol switch.
 - The [Mido stepper](src/state.ts) illustrates one possible thread schedule. The callback view uses [recorded traces](data/midi-callbacks.json). The [queue program](../rtmidi_close.py) replays both scenarios with Mido and a simulated device. **Final note** compares six [pairs of traces](data/midi-handoff.json) from the [shutdown experiment](../rtmidi_handoff.py). [Run the four revisions](../rtmidi-close.md#try-two-readers).
 - The [flight replay](test/flight.mjs) runs 210 flights in Chrome through MapLibre’s public API. The viewer reads the [measured values](data/flights.json) and draws the destination and the center of the visible viewport. [Reproduce the measurements](../flight-padding.md).
