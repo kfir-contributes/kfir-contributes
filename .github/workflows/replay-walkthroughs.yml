@@ -9,11 +9,11 @@ permissions:
 jobs:
   replay:
     runs-on: ubuntu-latest
-    timeout-minutes: 18
+    timeout-minutes: 24
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: b892fa9b78501d5c919abdc9628d6dd0a6ab01f2
+          ref: fe93858098f40a48065e154a42d5a72f2140f0c4
           path: portfolio
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
@@ -32,6 +32,22 @@ jobs:
           persist-credentials: false
       - name: Compare saved token trees, nested groupings and parser behavior on four Lark revisions
         run: python -I -B portfolio/walkthroughs/replay-parses.py lark-review
+      - name: Verify every ordered field selection with Earley and LALR
+        run: |
+          set -euo pipefail
+          base=70bc2f773a047b2212e5af45771e9852b07e73f3
+          patch=f1460df0f2c313a60fe3930372f1d45121e4b85b
+          git -C lark-review fetch --depth=1 --no-tags origin "$patch"
+          test "$(git -C lark-review rev-parse "$patch^{tree}")" = "f841b04056ae5c5c9ef60b73841f5eb514091dcf"
+          for side in before after; do
+            target=$base
+            if [ "$side" = after ]; then
+              target=$patch
+            fi
+            tree=$(mktemp -d)
+            git -C lark-review archive "$target" lark | tar -x -C "$tree"
+            python -IB portfolio/walkthroughs/lab/test/fields.py "$tree" "$side"
+          done
       - name: Count derivations directly on the original and revised Lark forests
         run: |
           cd lark-review
@@ -264,7 +280,7 @@ jobs:
           node test/replay.mjs turf "$dist/before-1735.mjs" "$dist/index.js"
           node test/replay.mjs split "$dist/first-join.mjs" "$dist/index.js"
           node test/replay.mjs polylabel ../../../polylabel/before.mjs ../../../polylabel/polylabel.js
-          echo "ef452d4afc12394eb9dea2f805f4622215edea2c3ca79ed7f681a9037e12a08b  dist/index.html" | sha256sum --check
+          echo "915aabb030c9febc3a8e12b984bc3969cb51dce6d89ec89eaf09717aed057086  dist/index.html" | sha256sum --check
       - name: Exercise all eleven chapters offline in Chrome
         working-directory: portfolio/walkthroughs/lab
         run: |
@@ -313,7 +329,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: b892fa9b78501d5c919abdc9628d6dd0a6ab01f2
+          ref: fe93858098f40a48065e154a42d5a72f2140f0c4
           path: portfolio
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
