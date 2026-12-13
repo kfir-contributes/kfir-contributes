@@ -2,7 +2,7 @@
 
 [Leaflet merged a JavaScript fix for map requests](https://github.com/Leaflet/Leaflet/pull/10691). [Turf #3224](https://github.com/Turfjs/turf/pull/3224) addresses a geometry error in TypeScript. A [Python and C patch on a Bottleneck fork](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/moving-ranks.md) reduced one rolling-rank benchmark from 317 ms to 7.39 ms.
 
-**[Download eleven interactive examples (ZIP)](https://github.com/kfir-contributes/kfir-contributes/archive/f0d11c4b3d43f9c748cbb7676a73e9993ea0c89d.zip)** · [Quick tour](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/lab/README.md) · [Source and verification](#verification)
+**[Download eleven interactive examples (ZIP)](https://github.com/kfir-contributes/kfir-contributes/archive/fc69c9aedadc86ea9f72b4d31c0486b5d009d086.zip)** · [Quick tour](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/lab/README.md) · [Source and verification](#verification)
 
 Extract the archive and open `index.html`. Change an input to compare the results offline. **Print brief** gives you a one-page summary with links to code and tests.
 
@@ -18,7 +18,7 @@ The test deliberately uses unequal bounds. For the same tile, WMS 1.1 must send 
 
 ## Turf · The missing corner
 
-**[Open PR · #3224](https://github.com/Turfjs/turf/pull/3224)** · TypeScript · [Issue #1735](https://github.com/Turfjs/turf/issues/1735) · [Patch and tests](https://github.com/Turfjs/turf/pull/3224/files) · [Full workspace run](https://github.com/kfir-contributes/turf/actions/runs/49020569908)
+**[Open PR · #3224](https://github.com/Turfjs/turf/pull/3224)** · TypeScript · [Issue #1735](https://github.com/Turfjs/turf/issues/1735) · [Patch and tests](https://github.com/Turfjs/turf/pull/3224/files) · [Full workspace run](https://github.com/kfir-contributes/turf/actions/runs/49065391537)
 
 Offset all four sides of a rectangle by one degree. The first and last edges drift apart. Copying the first point to the end hides the gap and tilts the left side.
 
@@ -27,6 +27,8 @@ Offset all four sides of a rectangle by one degree. The first and last edges dri
 The patch intersects the last and first shifted segments. Keeping each segment intact also prevents a short edge from losing its direction before the next join. An [independent check](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/check-offsets.mjs) measures the signed distance at both ends of every edge. The patch passed **8,640 grid cases**. The copy shortcut failed all 3,744 closed cases.
 
 Start the same outline at a different corner. The result should stay fixed. A [second check](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/closed-line-offsets.md#does-the-starting-point-matter) tried every start on 4,096 generated outlines. All 28,594 alternate starts preserved the coordinates. [Rebuild the diagram](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/closed-line-offsets.md) · [Open-line regression](https://github.com/kfir-contributes/turf/commit/556209452942bd59769c543961aca1597477510f)
+
+**A point can still slide along a straight side.** The first patch closed the outline at the right distance but misplaced the extra point in 7,250 of 131,250 generated cases. The [revision](https://github.com/kfir-contributes/turf/commit/389ac9c8fa9824693b716ba740074bbe6c8fce53) passed them all. In **Turf → Split side**, reverse the path to see the [error the distance check missed](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/closed-line-offsets.md#can-the-right-distance-hide-a-wrong-point).
 
 ## Lark · Which duplicate parses are real?
 
@@ -131,7 +133,7 @@ When a device closes, a reader waiting on an empty queue needs a wake-up signal.
 
 Those tests missed a [callback that closes its own input](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/rtmidi-close.md#when-a-callback-closes-its-own-input). The first patch could send the marker to a music application. The revision stops delivery at the closing note, keeps later notes available and avoids a call to a deleted device. All **136 closing cases** and 17 open-port controls passed on a simulated driver.
 
-One [final note](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/rtmidi-close.md#can-a-note-arrive-after-the-end) could still arrive after the reader stopped. The writer and the closer now use a separate lock. The closer takes it after the driver returns, so a driver waiting for the writer can finish. Across **204 simulated cases**, late notes fell from 68 to zero. The [Linux replay](https://github.com/kfir-contributes/kfir-contributes/actions/runs/49063369846/job/150919936098) reproduces the failure first, then runs the fix and all 133 tests.
+One [final note](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/rtmidi-close.md#can-a-note-arrive-after-the-end) could still arrive after the reader stopped. The writer and the closer now use a separate lock. The closer takes it after the driver returns, so a driver waiting for the writer can finish. Across **204 simulated cases**, late notes fell from 68 to zero. The [Linux replay](https://github.com/kfir-contributes/kfir-contributes/actions/runs/49066150293/job/150928826079) reproduces the failure first, then runs the fix and all 133 tests.
 
 ### Mapbox Polylabel · Knowing when to stop searching
 
@@ -145,12 +147,12 @@ Polylabel searches for the largest circle that fits in a polygon. A 32 × 2 rect
 
 ## Verification
 
-[Linux results for all eleven examples](https://github.com/kfir-contributes/kfir-contributes/actions/runs/49063369846) · [Exact revisions and commands](https://github.com/kfir-contributes/kfir-contributes/blob/a96a806ed69f8f2af729c9a31764e7e7bf8d5fc0/.github/workflows/replay-walkthroughs.yml) · [Viewer source](https://github.com/kfir-contributes/kfir-contributes/tree/94bb8d47a764f42b97fd7e6542330b99c6be0a50/walkthroughs/lab)
+[Linux results for all eleven examples](https://github.com/kfir-contributes/kfir-contributes/actions/runs/49066150293) · [Exact revisions and commands](https://github.com/kfir-contributes/kfir-contributes/blob/37f82c8cf0d0db2abfacc857a38b710ab142f5f6/.github/workflows/replay-walkthroughs.yml) · [Viewer source](https://github.com/kfir-contributes/kfir-contributes/tree/c3891e6ce02821a1dbc968ff008cf746a60a6830/walkthroughs/lab)
 
 The Linux jobs rebuild the viewer, test it offline and run the examples against pinned source revisions. The rolling-rank checks compile four revisions, compare the saved outputs and time the same input with pandas. Timings vary between runs. To verify the download, compare the SHA-256 of the extracted `index.html` with the value below.
 
 ```text
-1ab93316f4b1a09dfa99e8d7e6c82858d54d0c68db75a911211bc55a4d57b913
+cf3c722d8e7249c853aa6e17582c2e708d6e6fe143d3a763a1462785eb2ea50c
 ```
 
 <details>
