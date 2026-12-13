@@ -151,6 +151,24 @@ For a nonempty prefix, count each possible last piece and add the counts for the
 
 The 127 strings cover every string of up to six characters over `a` and `b`. The LALR compatibility check compares each compiled grammar on every string of up to four characters over `a`, `b` and `c`. The diagram uses a separate experiment with up to eight distinct letters. These are bounded checks.
 
+## Counting parses without listing them
+
+Give the grammar `(_left | _right | )*` a string of 1,024 copies of `a`. Both named rules consume one `a`. Each letter gives two choices, so skipping empty iterations leaves exactly **2<sup>1024</sup> derivations**. Writing that number takes 309 decimal digits.
+
+Lark can return a shared parse forest. This graph stores common subtrees once. The [counter](https://github.com/kfir-contributes/lark/blob/56e08121eae468071be4a81de2e865bf69efbf9b/.github/check_forests.py) walks it from the leaves up.
+
+- A token or an empty production contributes one way to match.
+- Add counts at a symbol because its alternatives are separate choices.
+- Multiply counts within a production because each child needs a match.
+
+For example, two letters give `(1 + 1) × (1 + 1) = 4`. The counter computes each node’s result once and uses exact integers. A cycle prevents a bottom-up evaluation. The test reports it separately.
+
+On the original revision, 411 grammar, input and lexer combinations produced cyclic forests. On the patch, [all 411 counts matched](https://github.com/kfir-contributes/lark/actions/runs/49045175268). Each lexer represented the 1,024-letter example in **13,312 nodes**. Another 111 controls passed on both versions. In 189 small cases the counter agreed with an explicit enumeration of the patched parser’s trees.
+
+The checks include two independent counting problems. If a step takes one or two letters, the final step leaves either one or two fewer letters. Adding those counts gives the Fibonacci recurrence. If three groups divide a run of `n` letters and each group may be empty, choosing two separators among `n + 2` positions gives `(n + 2)(n + 1)/2` splits.
+
+A limit is visible in `((A?)*)*`. The outer repetition refers to another generated rule that can itself match nothing. That graph can still contain a cycle. The patch only removes empty branches exposed directly when the compiler simplifies a repeated expression.
+
 ## Reproduce the measurements
 
 From the root of this portfolio, with Git and Python 3.12 available, run the following commands. The comparison script checks the source revisions and checker digest, loads each library in its own Python process and compares the 48 saved counts and 96 token trees. It also compares the two digests of the LALR rules, positions and results. It leaves the checkout unchanged.
@@ -158,6 +176,17 @@ From the root of this portfolio, with Git and Python 3.12 available, run the fol
 ```sh
 git clone --single-branch --branch ci/check-repetition-parses https://github.com/kfir-contributes/lark.git lark-review
 python -I -B walkthroughs/replay-parses.py lark-review
+```
+
+To check the forest, run the commands below in Bash from the same directory. Both snapshots come from that same clone. The commands extract only the library and the comparison script into a temporary directory.
+
+```sh
+work=$(mktemp -d)
+mkdir "$work/before" "$work/after"
+git -C lark-review archive 70bc2f773a047b2212e5af45771e9852b07e73f3 lark | tar -x -C "$work/before"
+git -C lark-review archive 56e08121eae468071be4a81de2e865bf69efbf9b lark .github/check_forests.py | tar -x -C "$work/after"
+python -IB "$work/after/.github/check_forests.py" "$work/before" --baseline
+python -IB "$work/after/.github/check_forests.py" "$work/after"
 ```
 
 [Replay script](replay-parses.py) · [Saved counts](lab/data/parse-counts.json) · [Figure source](parse-plot.mjs) · [Interactive model](lab/src/derivations.ts) · [Route tests](lab/test/derivations.test.mjs)

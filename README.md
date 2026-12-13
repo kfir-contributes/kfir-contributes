@@ -36,11 +36,11 @@ Two grammars read `abcdefgh`. Both returned 256 identical-looking trees. One gra
 
 [![Two grammars with the same visible tree. Removing empty steps changes 256 results to one in the first grammar and preserves all 256 in the second.](https://raw.githubusercontent.com/kfir-contributes/kfir-contributes/showcase/walkthroughs/parse-trees.svg)](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/repeated-optionals.md)
 
-The Earley compiler now separates the empty choice from the steps it repeats. An [independent counter](https://github.com/kfir-contributes/lark/blob/1fd8f0e520b981f999256e9a64ddcd3168c80b88/.github/check_repetitions.py) agreed with Lark on 10,287 of 13,716 cases before the patch and **all 13,716 afterward**.
+The Earley compiler now separates the empty choice from the steps it repeats. An [independent counter](https://github.com/kfir-contributes/lark/blob/1fd8f0e520b981f999256e9a64ddcd3168c80b88/.github/check_repetitions.py) agreed with Lark on 10,287 of 13,716 cases before the patch and **all 13,716 afterward**. For 1,024 letters, [counting paths through 13,312 graph nodes](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/repeated-optionals.md#counting-parses-without-listing-them) confirmed all 2<sup>1024</sup> choices without listing the trees.
 
 An early fix passed that comparison but broke a second parser on the input `ab`. [That counterexample](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/repeated-optionals.md#the-counterexample-that-changed-the-fix) changed the design. The revision matched the original LALR parser on all 48,400 input outcomes.
 
-A later version counted every tree correctly but could still hide the wrong letters. Two rules read `ab-ab`. One keeps `a`, the other keeps `b`. Changing their order could produce `a · a` or `b · b`. The [updated cache key](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/repeated-optionals.md#when-two-rules-read-the-same-letters) restores `a · b` in both orders. All **3,492 token checks** passed. [Compare four revisions](https://github.com/kfir-contributes/lark/actions/runs/49042873034)
+A later version passed the counting tests but could still hide the wrong letters. Two rules read `ab-ab`. One keeps `a`, the other keeps `b`. Changing their order could produce `a · a` or `b · b`. The [updated cache key](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/repeated-optionals.md#when-two-rules-read-the-same-letters) restores `a · b` in both orders. All **3,492 token checks** passed. [Compare four revisions](https://github.com/kfir-contributes/lark/actions/runs/49042873034)
 
 ## Bottleneck · Reusing a moving window
 
