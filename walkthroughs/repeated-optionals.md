@@ -1,6 +1,6 @@
 # Lark · Which duplicate parses are real?
 
-**Focused Python patch on a fork** · [Issue #1436](https://github.com/lark-parser/lark/issues/1436) · [Compiler and regression tests](https://github.com/kfir-contributes/lark/compare/70bc2f773a047b2212e5af45771e9852b07e73f3...82cdb472e72e34cef4598ae6a72c9ba8cbfdf472) · [Python matrix](https://github.com/kfir-contributes/lark/actions/runs/49061086040) · [Four-way comparison](https://github.com/kfir-contributes/lark/actions/runs/49060215648)
+**Focused Python patch on a fork** · [Issue #1436](https://github.com/lark-parser/lark/issues/1436) · [Compiler and regression tests](https://github.com/kfir-contributes/lark/compare/70bc2f773a047b2212e5af45771e9852b07e73f3...0d1919c4689c1753b2262382cf87316b4a309c90) · [Python matrix](https://github.com/kfir-contributes/lark/actions/runs/49093751163) · [Earlier four-way comparison](https://github.com/kfir-contributes/lark/actions/runs/49060215648)
 
 Give two grammars the text `abcdefgh`. One has a separate optional group for each letter. The other lets either of two rules read each letter. Lark returned 256 identical-looking trees for each grammar.
 
@@ -8,7 +8,7 @@ A tempting fix is to keep just one copy of each tree. That loses 255 meaningful 
 
 ![Eight letters in two grammars. The patch reduces paths with redundant empty iterations from 256 to 1. It keeps all 256 choices between two distinct rules.](parse-trees.svg)
 
-[Separate the two fixes](#separating-two-fixes) · [Nested repetitions](#why-order-changes-the-count) · [Large ranges](#why-the-limit-of-50-mattered) · [Run the checks](#reproduce-the-measurements)
+[Default answer](#when-the-default-answer-changed) · [Separate the two fixes](#separating-two-fixes) · [Nested repetitions](#why-order-changes-the-count) · [Large ranges](#why-the-limit-of-50-mattered) · [Run the checks](#reproduce-the-measurements)
 
 The [offline viewer](lab/README.md) uses an [earlier experiment](https://github.com/kfir-contributes/lark/commit/390a7d07335ee9424f10b44a0e5382186d175d48). The focused patch preserves its parse counts and leaves token filtering to a separate proposal. Open **Lark** and select **Two rules**. Toggle a letter. The highlighted path changes and the visible tree stays the same. Select **Both** to add an empty alternative to those two rules.
 
@@ -66,13 +66,48 @@ Every nonempty sequence has a final letter. The letters before it are either abs
 
 The compiler [looks up the original expression](https://github.com/kfir-contributes/lark/blob/82cdb472e72e34cef4598ae6a72c9ba8cbfdf472/lark/load_grammar.py#L249-L265) and simplifies a copy on a cache miss. The outer choice gets its own generated rule. That way, two [different aliases](https://github.com/kfir-contributes/lark/blob/82cdb472e72e34cef4598ae6a72c9ba8cbfdf472/tests/test_parser.py#L601-L612) still give two different results on empty input.
 
+## When the default answer changed
+
+A caller that asks for a single answer can depend on which tree wins a tie. This [regression test](https://github.com/kfir-contributes/lark/blob/0d1919c4689c1753b2262382cf87316b4a309c90/tests/test_parser.py#L543-L553) lets two rules read the same letter.
+
+```lark
+start: (A?)* (y?)*
+y: A
+A: "a"
+```
+
+A single `a` can belong directly to the start rule or sit inside a `y` node. Both readings are valid. The second changes what an application sees when it walks the tree.
+
+| Compiler | Default result | All results with `ambiguity="explicit"` |
+| --- | --- | --- |
+| [Upstream](https://github.com/kfir-contributes/lark/commit/70bc2f773a047b2212e5af45771e9852b07e73f3) | Token | Four copies of each reading |
+| [Earlier patch](https://github.com/kfir-contributes/lark/commit/82cdb472e72e34cef4598ae6a72c9ba8cbfdf472) | Node containing the token | One of each |
+| [Current patch](https://github.com/kfir-contributes/lark/commit/0d1919c4689c1753b2262382cf87316b4a309c90) | Token | One of each |
+
+Moving the empty choice changed the order of the generated rules. The [current compiler](https://github.com/kfir-contributes/lark/blob/0d1919c4689c1753b2262382cf87316b4a309c90/lark/lark.py#L494-L499) removes empty steps only when Earley is asked to keep the alternatives, through `explicit` or `forest`. The default resolver keeps the original grammar. The same decision applies when reconstructing a tree.
+
+All three lexers reproduced both failures and passed the new test. The [project suite](https://github.com/kfir-contributes/lark/actions/runs/49093751163) passed on ten Python configurations. The [type and formatting checks](https://github.com/kfir-contributes/lark/actions/runs/49093751145) and [coverage runs](https://github.com/kfir-contributes/lark/actions/runs/49093751100) passed too.
+
+To try the regression from a clean directory, run the following commands with Python 3.12 and Git.
+
+```sh
+git clone --single-branch --branch fix/earley-explicit-repetitions https://github.com/kfir-contributes/lark.git lark-current
+(
+  cd lark-current &&
+  git checkout --detach 0d1919c4689c1753b2262382cf87316b4a309c90 &&
+  python -B -m unittest tests.test_parser -k test_repeated_optional_default_choice
+)
+```
+
+**Limit.** A repeated group that can emit a placeholder without consuming text can have infinitely many visible trees. For example, `((x?)* [y])*` can add another missing value at every empty step. Upstream and the patch can return different finite subsets in explicit mode. This patch does not define a general policy for such grammars.
+
 ## Separating two fixes
 
 [Issue #1436](https://github.com/lark-parser/lark/issues/1436) concerns a repetition that can loop without reading a letter. A different defect changes which letters reach the tree. [vera-rubin’s earlier PR #1678](https://github.com/lark-parser/lark/pull/1678) addresses that second problem.
 
 An [experimental version](https://github.com/kfir-contributes/lark/commit/390a7d07335ee9424f10b44a0e5382186d175d48) on this fork changed both the repeated step and the cache key. The [focused patch](https://github.com/kfir-contributes/lark/compare/70bc2f773a047b2212e5af45771e9852b07e73f3...82cdb472e72e34cef4598ae6a72c9ba8cbfdf472) preserves the original cache lookup. It changes how the compiler builds the repeated step and its outer empty choice. Each proposal can be reviewed independently.
 
-The [comparison](https://github.com/kfir-contributes/lark/actions/runs/49060215648/job/150909768895) starts with [the same upstream commit](https://github.com/lark-parser/lark/commit/70bc2f773a047b2212e5af45771e9852b07e73f3) each time. For the two rows involving #1678 it applies [that proposal at `9ca7e7b`](https://github.com/lark-parser/lark/commit/9ca7e7b88702e48fd45c3f94087789f58462f2ed) in the test environment. The focused patch contains no code from #1678.
+The [four-way comparison on the earlier patch](https://github.com/kfir-contributes/lark/actions/runs/49060215648/job/150909768895) starts with [the same upstream commit](https://github.com/lark-parser/lark/commit/70bc2f773a047b2212e5af45771e9852b07e73f3) each time. For the two rows involving #1678 it applies [that proposal at `9ca7e7b`](https://github.com/lark-parser/lark/commit/9ca7e7b88702e48fd45c3f94087789f58462f2ed) in the test environment. The focused patch contains no code from #1678.
 
 | Changes applied to upstream | Correct parse counts out of 13,716 | Correct token outputs out of 3,492 |
 | --- | ---: | ---: |
@@ -83,7 +118,7 @@ The [comparison](https://github.com/kfir-contributes/lark/actions/runs/490602156
 
 An unchanged total could hide a new error offset by an old one disappearing. The [runner](https://github.com/kfir-contributes/lark/blob/d9dba641e6778463e9f710c7a37885a9d510f91f/.github/check_scope.py) hashes the ordered inputs and token trees. That digest stayed identical when the repetition fix was added to either starting point. The digest of the LALR rules and 48,400 input outcomes matched across all four runs.
 
-The same 57 assertions failed on upstream and on upstream with #1678 alone. All 22 focused tests passed with the repetition fix. All 52 tests from the two sets passed together. The remaining **684 token mismatches** on the focused branch are an explicit limit of its scope. The viewer’s **Tokens** panel shows the broader experiment.
+In that comparison the same 57 assertions failed on upstream and on upstream with #1678 alone. All 22 focused tests passed with the repetition fix. All 52 tests from the two sets passed together. The remaining **684 token mismatches** on the focused branch are an explicit limit of its scope. The viewer’s **Tokens** panel shows the broader experiment.
 
 ## The counterexample that changed the fix
 
@@ -154,7 +189,7 @@ In the [viewer](lab/README.md), open **Lark → Tokens**. Change the rule order,
 
 The one-terminal set varies the declaration order, lexer, input length and how a rule keeps a literal. The two-terminal set varies the repetition form and checks the actual letters. Counting children alone would miss the swap in the example.
 
-The focused patch covers explicit empty alternatives and [nested repetitions](#why-order-changes-the-count) in Earley. Bracket placeholders such as `[A]` keep their existing treatment. A general analysis of rules that can match empty input through other named rules is outside the patch.
+The focused patch covers explicit empty alternatives and [nested repetitions](#why-order-changes-the-count) in Earley. The compiler leaves a repeated step unchanged if that step directly contains a bracket placeholder such as `[A]`. The [nested case](#when-the-default-answer-changed) has a separate limitation. A general analysis of rules that can match empty input through other named rules is outside the patch.
 
 ## Check the counts independently
 
@@ -285,7 +320,7 @@ git clone --single-branch --branch ci/check-repetition-parses https://github.com
 python -I -B walkthroughs/replay-parses.py lark-review
 ```
 
-To check the focused patch in Bash, use the same clone. The [workflow](https://github.com/kfir-contributes/lark/blob/d9dba641e6778463e9f710c7a37885a9d510f91f/.github/workflows/tests.yml) also shows how the two snapshots involving #1678 and the earlier range implementation were assembled.
+To reproduce the four-way study’s earlier focused patch in Bash, use the same clone. The [workflow](https://github.com/kfir-contributes/lark/blob/d9dba641e6778463e9f710c7a37885a9d510f91f/.github/workflows/tests.yml) also shows how the two snapshots involving #1678 and the earlier range implementation were assembled.
 
 ```sh
 work=$(mktemp -d)
