@@ -2,7 +2,7 @@
 
 [Leaflet merged a JavaScript fix for map requests](https://github.com/Leaflet/Leaflet/pull/10691). [Turf #3224](https://github.com/Turfjs/turf/pull/3224) addresses a geometry error in TypeScript. A [Python and C patch on a Bottleneck fork](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/moving-ranks.md) reduced one rolling-rank benchmark from 317 ms to 7.39 ms.
 
-**[Download eleven interactive examples (ZIP)](https://github.com/kfir-contributes/kfir-contributes/archive/019289e858522428ac7287035ec882082a7dccc3.zip)** · [Quick tour](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/lab/README.md) · [Source and verification](#verification)
+**[Download eleven interactive examples (ZIP)](https://github.com/kfir-contributes/kfir-contributes/archive/fa7887c43770431bd43cfd3aab1a98c2a816d638.zip)** · [Quick tour](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/lab/README.md) · [Source and verification](#verification)
 
 Extract the archive and open `index.html`. Change an input to compare the results offline. **Print brief** gives you a one-page summary with links to code and tests.
 
@@ -30,17 +30,17 @@ Start the same outline at a different corner. The result should stay fixed. A [s
 
 ## Lark · Which duplicate parses are real?
 
-**Tested fork patch** · Python · [Issue #1436](https://github.com/lark-parser/lark/issues/1436) · [Compiler and tests](https://github.com/kfir-contributes/lark/compare/70bc2f773a047b2212e5af45771e9852b07e73f3...f52c0fc43a1ff39622210acc8ecab521a435d507) · [Ten Python configurations](https://github.com/kfir-contributes/lark/actions/runs/49042749312)
+**Tested fork patch** · Python · [Issue #1436](https://github.com/lark-parser/lark/issues/1436) · [Compiler and tests](https://github.com/kfir-contributes/lark/compare/70bc2f773a047b2212e5af45771e9852b07e73f3...390a7d07335ee9424f10b44a0e5382186d175d48) · [Ten Python configurations](https://github.com/kfir-contributes/lark/actions/runs/49054464754)
 
 Two grammars read `abcdefgh`. Both returned 256 identical-looking trees. One grammar repeated steps that consumed no input. The other offered two real choices per letter. Keeping just one tree would discard 255 valid choices.
 
 [![Two grammars with the same visible tree. Removing empty steps changes 256 results to one in the first grammar and preserves all 256 in the second.](https://raw.githubusercontent.com/kfir-contributes/kfir-contributes/showcase/walkthroughs/parse-trees.svg)](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/repeated-optionals.md)
 
-The Earley compiler now separates the empty choice from the steps it repeats. An [independent counter](https://github.com/kfir-contributes/lark/blob/1fd8f0e520b981f999256e9a64ddcd3168c80b88/.github/check_repetitions.py) agreed with Lark on 10,287 of 13,716 cases before the patch and **all 13,716 afterward**. For 1,024 letters, [counting paths through 13,312 graph nodes](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/repeated-optionals.md#counting-parses-without-listing-them) confirmed all 2<sup>1024</sup> choices without listing the trees.
+The Earley compiler now moves the empty choice outside the repeated step. An [independent counter](https://github.com/kfir-contributes/lark/blob/40da0d98096cc9fed89c49b2c4c18c1f5d3c282e/.github/check_repetitions.py) matched 10,287 of 13,716 cases before the patch and **all 13,716 afterward**. A [second check](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/repeated-optionals.md#counting-parses-without-listing-them) counted 2<sup>1024</sup> choices in 13,312 graph nodes without listing the trees.
 
-An early fix passed that comparison but broke a second parser on the input `ab`. [That counterexample](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/repeated-optionals.md#the-counterexample-that-changed-the-fix) changed the design. The revision matched the original LALR parser on all 48,400 input outcomes.
+A harder case appeared when one repetition sat inside another. An earlier patch returned three results for `ab` and six for `aabc`. In a group where letters stay in alphabetical order, every gap in those words can split or stay together. The right answers are **two and eight**. [All 3,114 nested checks passed](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/repeated-optionals.md#why-order-changes-the-count). In the viewer, choose **Lark → Groups** and reverse `ab` to force a split.
 
-A later version passed the counting tests but could still hide the wrong letters. Two rules read `ab-ab`. One keeps `a`, the other keeps `b`. Changing their order could produce `a · a` or `b · b`. The [updated cache key](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/repeated-optionals.md#when-two-rules-read-the-same-letters) restores `a · b` in both orders. All **3,492 token checks** passed. [Compare four revisions](https://github.com/kfir-contributes/lark/actions/runs/49042873034)
+Two earlier regressions shaped the design. [A shared prefix](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/repeated-optionals.md#the-counterexample-that-changed-the-fix) broke a second parser on `ab`. A [cached rule](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/repeated-optionals.md#when-two-rules-read-the-same-letters) hid the wrong letters when two rules changed places. The [five-revision run](https://github.com/kfir-contributes/lark/actions/runs/49053879638) checks both, with 48,400 LALR comparisons and 3,492 token checks.
 
 ## Bottleneck · Reusing a moving window
 
@@ -141,12 +141,12 @@ Polylabel searches for the largest circle that fits in a polygon. A 32 × 2 rect
 
 ## Verification
 
-[Linux results for all eleven examples](https://github.com/kfir-contributes/kfir-contributes/actions/runs/49051604071) · [Exact revisions and commands](https://github.com/kfir-contributes/kfir-contributes/blob/dddb257a335578aea3654a1ca9c8cd6aadd7847b/.github/workflows/replay-walkthroughs.yml) · [Viewer source](https://github.com/kfir-contributes/kfir-contributes/tree/d2b073ec5888a37cb15557fc14b9beb33f7a1a36/walkthroughs/lab)
+[Linux results for all eleven examples](https://github.com/kfir-contributes/kfir-contributes/actions/runs/49055183889) · [Exact revisions and commands](https://github.com/kfir-contributes/kfir-contributes/blob/4da56720b9c4e7680958ae9a58bbf3a97962629f/.github/workflows/replay-walkthroughs.yml) · [Viewer source](https://github.com/kfir-contributes/kfir-contributes/tree/fde27e8ffe9f38e659ec35db1e1b8d110b13976e/walkthroughs/lab)
 
 The Linux jobs rebuild the viewer, test it offline and run the examples against pinned source revisions. The rolling-rank checks compile four revisions, compare the saved outputs and time the same input with pandas. Timings vary between runs. To verify the download, compare the SHA-256 of the extracted `index.html` with the value below.
 
 ```text
-a950d82a71bbe7778e615ecb748c6fde19ab04a1a06d977fe142805811727929
+988ea52129a0f474c869f4587eed70e9d76e384af90d3bdd19f83bd296c37cac
 ```
 
 <details>
