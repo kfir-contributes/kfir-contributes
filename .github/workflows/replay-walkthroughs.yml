@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: 3ba72e9277a8b2ac58ddcd13fc41ce13ed03bf08
+          ref: bc86fd37d167dab2687ea64d4b227bcde80b710f
           path: portfolio
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
@@ -26,11 +26,11 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: kfir-contributes/lark
-          ref: a08f923c1369815f80da590e5dd80d3195ffecd8
+          ref: 1fd8f0e520b981f999256e9a64ddcd3168c80b88
           path: lark-review
           fetch-depth: 9
           persist-credentials: false
-      - name: Replay empty expansions and legitimate rule choices on both Lark revisions
+      - name: Check token visibility on three Lark revisions and compare Earley and LALR results
         run: python -I -B portfolio/walkthroughs/replay-parses.py lark-review
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -227,7 +227,7 @@ jobs:
           dist=../../../turf/packages/turf-line-offset/dist
           node test/replay.mjs turf "$dist/before-1735.mjs" "$dist/index.js"
           node test/replay.mjs polylabel ../../../polylabel/before.mjs ../../../polylabel/polylabel.js
-          echo "550b7eb98a72db7c14031e5293d23c91708761b542a736b86c6ac19b89806dba  dist/index.html" | sha256sum --check
+          echo "64b8b67e0a24ea5bbc8a1821d41cfd6279a305edacd7affe47140770f739b1b3  dist/index.html" | sha256sum --check
       - name: Exercise all eleven chapters offline in Chrome
         working-directory: portfolio/walkthroughs/lab
         run: |
@@ -276,7 +276,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: 3ba72e9277a8b2ac58ddcd13fc41ce13ed03bf08
+          ref: bc86fd37d167dab2687ea64d4b227bcde80b710f
           path: portfolio
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
