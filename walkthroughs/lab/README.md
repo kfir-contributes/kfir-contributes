@@ -44,6 +44,7 @@ The URL fragment stores the selected case and controls. Append any of these to t
 | `#math?method=2` | Two ties that contradict the third comparison |
 | `#mido?marker=0&event=4` | A closed input with two readers waiting |
 | `#mido?mode=1&revision=1&stop=1` | Closing on the second note sends the private marker to the callback in the first patch. Choose **Revised** to keep notes 3 and 4 available. |
+| `#mido?mode=2&pause=1&driver=2` | The driver returns while note 94 is being queued. Change **Pause at** to **Decoding** to see when it is too late to deliver the note. |
 | `#poly?polygon=0&precision=2` | A provably optimal circle found after two probes |
 | `#ranks?view=0&step=8&min=2` | The first result after a block changes, with three values carried over |
 | `#ranks?view=1&data=0&size=5` | Recorded timings for a 4,096-value window on random input |
@@ -59,7 +60,7 @@ The URL fragment stores the selected case and controls. Append any of these to t
 - **Float32** shows the [recorded outputs](data/rank-precision.json) for three inputs. The [rank tests](test/rank.test.mjs) compare the compressed inputs with 2,592 sorted windows and reproduce the earlier rounding errors. The [replay](test/precision.py) checks all 36 entries against the [native comparison](../moving-ranks.md#can-later-values-change-an-earlier-rank).
 - The [comparator](src/comparison.ts) runs the same TypeScript verifier as the [exhaustive tests](../natural-order/audit.test.ts). The natural sort preset uses signs measured with math.js 15.3.0. Edited signs and the tie example are experiments.
 - The [Leaflet panel](src/geometry.ts) reads [bounding boxes](data/wms.json) from the merged commit and its parent. It draws the regions a server would return. [Replay the two revisions](../leaflet-wms.md) to check the values and the `SRS` and `CRS` parameters after each protocol switch.
-- The [Mido stepper](src/state.ts) illustrates one possible thread schedule. The callback view uses [recorded traces](data/midi-callbacks.json). The [queue program](../rtmidi_close.py) replays both scenarios with Mido and a simulated device. [Run the three revisions](../rtmidi-close.md#try-two-readers).
+- The [Mido stepper](src/state.ts) illustrates one possible thread schedule. The callback view uses [recorded traces](data/midi-callbacks.json). The [queue program](../rtmidi_close.py) replays both scenarios with Mido and a simulated device. **Final note** compares six [pairs of traces](data/midi-handoff.json) from the [shutdown experiment](../rtmidi_handoff.py). [Run the four revisions](../rtmidi-close.md#try-two-readers).
 - The [flight replay](test/flight.mjs) runs 210 flights in Chrome through MapLibre’s public API. The viewer reads the [measured values](data/flights.json) and draws the destination and the center of the visible viewport. [Reproduce the measurements](../flight-padding.md).
 - The other panels read recorded outputs from pinned versions. The [JavaScript replay](test/replay.mjs) checks math.js, Ajv, Turf and Polylabel. The [Python replay](test/replay.py) checks the SQLFluff trees, PostgreSQL statement spans and [beets album lookups](../album-cache.md). The beets table includes the initial read plus all 1,010 distinct operation sequences. A later exception can follow an earlier stale read, so the table preserves results beyond the first failure.
 
@@ -70,7 +71,7 @@ The [browser test](test/browser.mjs) opens the file offline and checks for unexp
 - Map markers for all 70 sidebar settings.
 - All 1,024 combinations of eight missing values and four minimum counts against a direct scan, plus 12 float32 comparisons at five widths.
 - All 32 token settings and three nested inputs at five widths. Keyboard controls preserve focus when changing a letter or moving between groupings.
-- Every closing point in the four-note callback example on three versions.
+- Every closing point in the four-note callback example on three versions, plus six schedules for the final queued note at five widths.
 - All 27 choices of comparison signs against the orders obtained by assigning integer ranks.
 
 Use `npm run test:browser` with Chrome installed. Set `CHROME_PATH` if Chrome is outside the usual location.

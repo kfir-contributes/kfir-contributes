@@ -1,0 +1,74 @@
+{
+  "before": {
+    "decode": {
+      "before": {
+        "read": [60, 61, 94],
+        "polls": [null, null, null, null],
+        "waits": 0
+      },
+      "join": {
+        "read": [60, 61, 94],
+        "polls": [null, null, null, null],
+        "waits": 0
+      },
+      "return": {
+        "read": [60, 61],
+        "polls": [null, 94, null, null],
+        "waits": 0
+      }
+    },
+    "enqueue": {
+      "before": {
+        "read": [60, 61, 94],
+        "polls": [null, null, null, null],
+        "waits": 0
+      },
+      "join": {
+        "read": [60, 61, 94],
+        "polls": [null, null, null, null],
+        "waits": 0
+      },
+      "return": {
+        "read": [60, 61],
+        "polls": [null, 94, null, null],
+        "waits": 0
+      }
+    }
+  },
+  "after": {
+    "decode": {
+      "before": {
+        "read": [60, 61, 94],
+        "polls": [null, null, null, null],
+        "waits": 0
+      },
+      "join": {
+        "read": [60, 61, 94],
+        "polls": [null, null, null, null],
+        "waits": 0
+      },
+      "return": {
+        "read": [60, 61],
+        "polls": [null, null, null, null],
+        "waits": 0
+      }
+    },
+    "enqueue": {
+      "before": {
+        "read": [60, 61, 94],
+        "polls": [null, null, null, null],
+        "waits": 0
+      },
+      "join": {
+        "read": [60, 61, 94],
+        "polls": [null, null, null, null],
+        "waits": 0
+      },
+      "return": {
+        "read": [60, 61, 94],
+        "polls": [null, null, null, null],
+        "waits": 1
+      }
+    }
+  }
+}

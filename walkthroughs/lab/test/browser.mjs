@@ -535,6 +535,39 @@ try {
     });
     assert.ok(overflow <= 1, "MIDI callback at " + width);
   }
+  await page.getByRole("button", { name: "Final note", exact: true }).click();
+  for (const width of [1360, 960, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (let pause = 0; pause < 2; pause++) {
+      await page.locator("#pause").selectOption(String(pause));
+      for (let driver = 0; driver < 3; driver++) {
+        await page.locator("#driver").selectOption(String(driver));
+        const before = driver < 2 ? "60, 61, 94" : "60, 61";
+        const after = driver < 2 || pause ? "60, 61, 94" : "60, 61";
+        assert.deepEqual(await page.locator(".handoff td").allTextContents(), [
+          before,
+          after,
+          "None",
+          "None",
+          driver === 2 ? "94" : "None",
+          "None",
+          "None",
+          "None",
+          "None",
+          "None",
+        ]);
+        const overflow = await page.evaluate(() => {
+          const stage = document.querySelector("#stage");
+          return Math.max(
+            document.documentElement.scrollWidth - innerWidth,
+            stage.scrollWidth - stage.clientWidth,
+          );
+        });
+        assert.ok(overflow <= 1, "MIDI final note at " + width);
+      }
+    }
+  }
+  await roundTrip("mido?mode=2&pause=1&driver=2");
   await page.getByRole("button", { name: "Readers", exact: true }).click();
   await page.locator("#event").selectOption("4");
   assert.equal(await page.locator(".race .pass").count(), 3);
@@ -597,7 +630,7 @@ try {
   await page.waitForFunction(() => location.hash === "#math");
   assert.deepEqual(errors, []);
   console.log(
-    "Eleven chapters, 70 flights, 27 sign tables, 1,024 gap patterns, 32 token settings, 12 callback traces, 12 float32 comparisons and 145 responsive views verified offline.",
+    "Eleven chapters, 70 flights, 27 sign tables, 1,024 gap patterns, 32 token settings, 12 callback traces, 6 paired final notes, 12 float32 comparisons and 175 responsive views verified offline.",
   );
 } finally {
   await browser.close();

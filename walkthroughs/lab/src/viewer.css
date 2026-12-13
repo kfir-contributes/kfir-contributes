@@ -551,6 +551,17 @@ caption {
   font-size: 15px;
   margin-top: 13px;
 }
+.handoff th,
+.handoff td {
+  padding: 6px 3px;
+}
+.handoff td {
+  width: 35%;
+}
+.handoff td b {
+  border-radius: 4px;
+  padding: 2px 5px;
+}
 #chapter:focus {
   outline: none;
 }
@@ -764,6 +775,12 @@ caption {
   }
   .race .parts {
     min-height: 44px;
+  }
+  .handoff :is(th, td) {
+    font-size: 13px;
+  }
+  #scenario button {
+    padding-inline: 9px;
   }
 }
 .music-controls {

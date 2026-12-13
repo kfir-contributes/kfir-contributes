@@ -6,6 +6,7 @@ import { readRoute, indexInRange } from "../src/route.ts";
 import cases from "../src/cases.json" with { type: "json" };
 import wms from "../data/wms.json" with { type: "json" };
 import traces from "../data/albums.json" with { type: "json" };
+import handoff from "../data/midi-handoff.json" with { type: "json" };
 import offsets from "../data/offsets.json" with { type: "json" };
 import steps from "../data/open-offsets.json" with { type: "json" };
 import { copyStart, worstOffset } from "../src/offset.ts";
@@ -289,5 +290,24 @@ test("the WMS merge changes only the custom northing-first request in 1.3", () =
   for (const row of wms) {
     assert.deepEqual(row.original, [east, row.code === "EPSG:4326" ? north : east]);
     assert.deepEqual(row.merged, [east, row.code === "TEST:EN" ? east : north]);
+  }
+});
+
+test("the last queued note precedes the marker or stays out of the stream", () => {
+  for (const stage of ["decode", "enqueue"]) {
+    for (const driver of ["before", "join", "return"]) {
+      const previous = handoff.before[stage][driver];
+      const current = handoff.after[stage][driver];
+      const pending = driver === "return";
+      assert.deepEqual(previous.read, pending ? [60, 61] : [60, 61, 94]);
+      assert.deepEqual(previous.polls, [null, pending ? 94 : null, null, null]);
+      assert.equal(previous.waits, 0);
+      // Discarding every last note would also hide the race. A writer already
+      // inside put() must finish, even if the driver itself does not wait.
+      const writing = stage === "enqueue";
+      assert.deepEqual(current.read, pending && !writing ? [60, 61] : [60, 61, 94]);
+      assert.deepEqual(current.polls, [null, null, null, null]);
+      assert.equal(current.waits, Number(pending && writing));
+    }
   }
 });

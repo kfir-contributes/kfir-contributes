@@ -2,6 +2,7 @@ import { bar, element, stage, setCaption, choice, pills, onPill, select } from "
 import { initial, saveOptions } from "./route.ts";
 import traces from "../data/albums.json";
 import callbacks from "../data/midi-callbacks.json";
+import handoff from "../data/midi-handoff.json";
 
 // Keys encode operation prefixes. Each captured value contains the saved and
 // loaded IDs, direct album color, original result, and patched result, in order.
@@ -110,7 +111,9 @@ export function beets(params: URLSearchParams) {
 }
 
 export function mido(params: URLSearchParams) {
-  let mode = initial(params, "mode", 2);
+  let mode = initial(params, "mode", 3);
+  let pause = initial(params, "pause", 2, 1);
+  let driver = initial(params, "driver", 3, 2);
   let withMarker = initial(params, "marker", 2, 1);
   let step = initial(params, "event", 5, 3);
   let revision = initial(params, "revision", 3, 1);
@@ -149,6 +152,45 @@ export function mido(params: URLSearchParams) {
     setCaption("Four notes queued", "Close on note " + (stop + 1));
   }
 
+  function finalNote() {
+    const point = pause ? "enqueue" : "decode";
+    const order = (["before", "join", "return"] as const)[driver];
+    const previous = handoff.before[point][order];
+    const locked = handoff.after[point][order];
+    const read = (notes: number[]) =>
+      notes.map((note) => (note === 94 ? '<b class="pass">94</b>' : note)).join(", ");
+    const poll = (note: number | null) =>
+      note === null ? "None" : '<b class="warn">' + note + "</b>";
+    const row = (name: string, old: string, current: string) =>
+      `<tr><th scope="row">${name}</th><td>${old}</td><td>${current}</td></tr>`;
+    const polls = previous.polls.map((note, i) =>
+      row("Poll " + (i + 1), poll(note), poll(locked.polls[i])),
+    );
+    const late = previous.polls.findIndex((note) => note !== null);
+    const explanation = [
+      "The callback finishes before shutdown. The reader gets all three notes in order.",
+      "The driver waits for the callback. The new lock stays free during this wait so the callback can finish.",
+      locked.waits
+        ? "The writer already holds the lock. Closing waits for note 94 to enter the queue, then adds the end marker."
+        : "The port closes while note 94 is still decoding. The callback sees the closed port and skips the note.",
+    ][driver];
+
+    stage.innerHTML =
+      '<div class="race handoff"><table><caption>Notes 60 and 61 are waiting. Where does 94 go?</caption>' +
+      '<thead><tr><th scope="col">Read</th><th scope="col">Previous</th><th scope="col">With lock</th></tr></thead><tbody>' +
+      row("Until end", read(previous.read), read(locked.read)) +
+      polls.join("") +
+      "</tbody></table><p>" +
+      explanation +
+      "</p></div>";
+    setCaption(
+      "Simulated driver · saved results",
+      late >= 0
+        ? `Poll ${late + 1} found a late note on the previous patch`
+        : "Both versions end cleanly",
+    );
+  }
+
   function readers() {
     const n = step;
     const q = n < 2 ? [part("Note on"), part("Note off")] : [];
@@ -184,7 +226,10 @@ export function mido(params: URLSearchParams) {
     setCaption("Illustrative schedule", n ? "Device closed" : "Device open");
   }
   function update() {
-    if (mode) {
+    if (mode === 2) {
+      saveOptions({ mode, pause, driver });
+      finalNote();
+    } else if (mode === 1) {
       saveOptions({ mode, revision, stop });
       callback();
     } else {
@@ -195,7 +240,24 @@ export function mido(params: URLSearchParams) {
 
   function controls() {
     const fields = element("midi-fields");
-    if (mode) {
+    if (mode === 2) {
+      fields.innerHTML =
+        choice("pause", "Pause at", ["Decoding", "Queue insertion"], pause) +
+        choice(
+          "driver",
+          "Shutdown",
+          ["Note finishes first", "Driver waits", "Driver returns early"],
+          driver,
+        );
+      select("pause").onchange = () => {
+        pause = +select("pause").value;
+        update();
+      };
+      select("driver").onchange = () => {
+        driver = +select("driver").value;
+        update();
+      };
+    } else if (mode === 1) {
       fields.innerHTML =
         choice("revision", "Version", ["Original", "First patch", "Revised"], revision) +
         choice("stop", "Close on", ["Note 1", "Note 2", "Note 3", "Note 4"], stop);
@@ -233,7 +295,7 @@ export function mido(params: URLSearchParams) {
     }
   }
   bar.innerHTML =
-    pills("scenario", "MIDI example", ["Readers", "Callback"], mode) +
+    pills("scenario", "MIDI example", ["Readers", "Callback", "Final note"], mode) +
     '<div id="midi-fields"></div>';
   onPill("scenario", (i) => {
     mode = i;
@@ -241,6 +303,7 @@ export function mido(params: URLSearchParams) {
     update();
   });
   controls();
-  if (mode) callback();
+  if (mode === 2) finalNote();
+  else if (mode === 1) callback();
   else readers();
 }
