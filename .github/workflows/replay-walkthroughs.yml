@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: fe93858098f40a48065e154a42d5a72f2140f0c4
+          ref: 41da74318eaeb08b6858286a562d02aa44b6a607
           path: portfolio
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
@@ -280,7 +280,7 @@ jobs:
           node test/replay.mjs turf "$dist/before-1735.mjs" "$dist/index.js"
           node test/replay.mjs split "$dist/first-join.mjs" "$dist/index.js"
           node test/replay.mjs polylabel ../../../polylabel/before.mjs ../../../polylabel/polylabel.js
-          echo "915aabb030c9febc3a8e12b984bc3969cb51dce6d89ec89eaf09717aed057086  dist/index.html" | sha256sum --check
+          echo "5c1160fd5673b506b282bfaa5f740ba254830eca024324081a77ca3a07ea6a14  dist/index.html" | sha256sum --check
       - name: Exercise all eleven chapters offline in Chrome
         working-directory: portfolio/walkthroughs/lab
         run: |
@@ -329,7 +329,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: fe93858098f40a48065e154a42d5a72f2140f0c4
+          ref: 41da74318eaeb08b6858286a562d02aa44b6a607
           path: portfolio
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -410,3 +410,78 @@ jobs:
           .venv/bin/python -I -B .github/rank_profile.py "$RUNNER_TEMP/before"
           cd "$RUNNER_TEMP"
           "$GITHUB_WORKSPACE/measurements/.venv/bin/python" -I -B -m pytest --pyargs bottleneck -q -W error -rx
+
+  parser-tables:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      PYTHONHASHSEED: "1234"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: 41da74318eaeb08b6858286a562d02aa44b6a607
+          path: portfolio
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: kfir-contributes/lark
+          ref: e6c735c0e9cec4354b4cd7dfe40f11ef4e4c25df
+          fetch-depth: 5
+          path: compiler
+          persist-credentials: false
+      - name: Pin all three source trees and verify the historical measurements
+        run: |
+          set -euo pipefail
+          test "$(git -C compiler rev-parse HEAD)" = "e6c735c0e9cec4354b4cd7dfe40f11ef4e4c25df"
+          test "$(git -C compiler rev-parse HEAD^{tree})" = "f0a5cc18d7ed87a69c8932e732c4f0b350467a69"
+          test "$(git -C compiler rev-parse HEAD^)" = "f1460df0f2c313a60fe3930372f1d45121e4b85b"
+          test "$(git -C compiler rev-parse HEAD~4)" = "70bc2f773a047b2212e5af45771e9852b07e73f3"
+          git -C compiler diff --exit-code HEAD~4 HEAD -- .github
+          mkdir original suffix
+          git -C compiler archive HEAD~4 lark | tar -x -C original
+          git -C compiler archive HEAD^ lark tests examples pyproject.toml | tar -x -C suffix
+          cd portfolio/walkthroughs/field-shapes
+          echo "c297253df9fa01fdcd39c60e14efc7b213eb79291febeee8a9ad6a60c85e7ce8  windows.csv" | sha256sum --check
+          echo "c92a7a1a151e5f57e1fcc6d8197a6e614ca78f8c79f8b7975466bb64a1b5c858  reuse.csv" | sha256sum --check
+          python -B -m unittest -v
+          python -IB timing.py report windows.csv
+          python -IB shapes.py 64 --height 8
+      - name: Reproduce excess placeholder padding and check every optional slot
+        run: |
+          set -euo pipefail
+          cp compiler/tests/test_grammar.py suffix/tests/
+          selection=tests.test_grammar.TestGrammar.test_optional_group_masks
+          if (cd suffix && python -B -m unittest -v "$selection") > old.log 2>&1; then
+            echo "Expected the suffix compiler to exceed the mask budget"
+            exit 1
+          fi
+          cat old.log
+          grep -Fx 'FAILED (failures=2)' old.log
+          test "$(grep -c '^AssertionError: 111 not less than or equal to 82' old.log)" = 2
+          (cd compiler && python -B -m unittest -v "$selection")
+          python -IB portfolio/walkthroughs/lab/test/fields.py compiler after
+      - name: Compare all explicit groupings through nine fields and reloaded tables through 64
+        run: |
+          set -euo pipefail
+          study=portfolio/walkthroughs/field-shapes
+          python -IB "$study/verify.py" original original | tee bnf.log
+          grep -Fx 'Total 2055 groupings 862116 valid inputs 84647 rejections' bnf.log
+          python -IB "$study/verify.py" suffix suffix | tee suffix.log
+          python -IB "$study/verify.py" compiler halves | tee halves.log
+          for f in suffix.log halves.log; do
+            grep -Fx 'Live and reloaded 18832 valid inputs 10216 rejections' "$f"
+          done
+      - name: Measure construction and parsing separately and then together
+        run: |
+          set -euo pipefail
+          study=portfolio/walkthroughs/field-shapes
+          python -IB "$study/timing.py" measure original suffix compiler > linux.csv
+          python -IB "$study/timing.py" report linux.csv
+          cat linux.csv
+          echo 'Including construction, cumulative nanoseconds after 1000 and 200000 full records'
+          for version in original compiler compiler original; do
+            python -sSB "$study/reuse.py" "$version"
+          done
