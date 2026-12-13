@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: c3891e6ce02821a1dbc968ff008cf746a60a6830
+          ref: 6a9ec464e1c0b2aea54485dca304889e98459d2c
           path: portfolio
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
@@ -264,7 +264,7 @@ jobs:
           node test/replay.mjs turf "$dist/before-1735.mjs" "$dist/index.js"
           node test/replay.mjs split "$dist/first-join.mjs" "$dist/index.js"
           node test/replay.mjs polylabel ../../../polylabel/before.mjs ../../../polylabel/polylabel.js
-          echo "cf3c722d8e7249c853aa6e17582c2e708d6e6fe143d3a763a1462785eb2ea50c  dist/index.html" | sha256sum --check
+          echo "69651bbfc4d5c9190fd1ac730d6da1d3a5b9e9afd85f8eabc11faa18be07e7a8  dist/index.html" | sha256sum --check
       - name: Exercise all eleven chapters offline in Chrome
         working-directory: portfolio/walkthroughs/lab
         run: |
@@ -313,13 +313,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: c3891e6ce02821a1dbc968ff008cf746a60a6830
+          ref: 6a9ec464e1c0b2aea54485dca304889e98459d2c
           path: portfolio
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: kfir-contributes/bottleneck
-          ref: 0f219407bdad5e2863e42c039edaeeb9129997bc
+          ref: 35a0fe57a84283963f2b581ac72e0988ad3f17a4
           fetch-depth: 0
           path: measurements
           persist-credentials: false
@@ -331,10 +331,16 @@ jobs:
         working-directory: measurements
         run: |
           parent=e369acbfaeb3bf4c84864a8613f7b1271fb39b74
-          patch=00ff2ff104e75cfaeb5f3225b6c8a88d623af144
+          patch=c078565f09c4dd040a7e632b034cf51ba2e86c49
+          precise=00ff2ff104e75cfaeb5f3225b6c8a88d623af144
+          trial=297158f93ef3b51ef01d5abe7f74ed92686048dc
           previous=83525909d6e4233044c7f4242e32fe97593d07e4
           prior=bfaab7e6f050cfb3e19461503b96b904300e24a4
-          test "$(git rev-parse "$patch^")" = "$previous"
+          test "$(git rev-parse HEAD^2)" = "$patch"
+          test "$(git rev-parse HEAD^^2)" = "$trial"
+          test "$(git rev-parse "$patch^")" = "$precise"
+          test "$(git rev-parse "$trial^")" = "$precise"
+          test "$(git rev-parse "$precise^")" = "$previous"
           test "$(git rev-parse "$previous^")" = "$prior"
           test "$(git rev-parse "$prior^")" = "$parent"
           git diff --exit-code "$patch" HEAD -- . ':!.github'
@@ -347,13 +353,21 @@ jobs:
           precision = json.loads((data / 'rank-precision.json').read_text())
           def rev(ref):
               return subprocess.check_output(['git', 'rev-parse', ref], text=True).strip()
-          assert timing['measurementRevision'] == rev('HEAD^')
+          sparse = json.loads((data / 'rank-sparse.json').read_text())
+          assert sparse['measurementRevision'] == rev('HEAD')
+          assert sparse['candidate'] == rev('HEAD^2')
+          assert sparse['trial'] == rev('HEAD^^2')
+          assert sparse['previous'] == rev('HEAD^2^')
+          assert timing['measurementRevision'] == rev('HEAD~3')
           assert timing['candidate'] == precision['previous'] == rev('83525909d6e4233044c7f4242e32fe97593d07e4')
           assert timing['parent'] == rev(timing['candidate'] + '~2')
-          assert precision['measurementRevision'] == rev('HEAD')
-          assert precision['candidate'] == rev('HEAD^2') == rev('00ff2ff104e75cfaeb5f3225b6c8a88d623af144')
+          assert precision['measurementRevision'] == rev('HEAD~2')
+          assert precision['candidate'] == sparse['previous'] == rev('HEAD~2^2') == rev('00ff2ff104e75cfaeb5f3225b6c8a88d623af144')
           PY
           mkdir "$RUNNER_TEMP/upstream" "$RUNNER_TEMP/blocks" "$RUNNER_TEMP/sparse"
+          mkdir "$RUNNER_TEMP/precise" "$RUNNER_TEMP/trial"
+          git archive "$precise" | tar -x -C "$RUNNER_TEMP/precise"
+          git archive "$trial" | tar -x -C "$RUNNER_TEMP/trial"
           git archive "$previous" | tar -x -C "$RUNNER_TEMP/sparse"
           git archive "$prior" | tar -x -C "$RUNNER_TEMP/blocks"
           git archive "$parent" | tar -x -C "$RUNNER_TEMP/upstream"
@@ -362,6 +376,14 @@ jobs:
           uv pip install --target "$RUNNER_TEMP/before" --no-deps "$RUNNER_TEMP/upstream"
           uv pip install --target "$RUNNER_TEMP/prior" --no-deps "$RUNNER_TEMP/blocks"
           uv pip install --target "$RUNNER_TEMP/previous" --no-deps "$RUNNER_TEMP/sparse"
+          uv pip install --target "$RUNNER_TEMP/earlier" --no-deps "$RUNNER_TEMP/precise"
+          uv pip install --target "$RUNNER_TEMP/longer" --no-deps "$RUNNER_TEMP/trial"
+      - name: Compare the two scan limits and verify the sparse window counts
+        working-directory: measurements
+        run: |
+          set -o pipefail
+          .venv/bin/python -I -B .github/rank_few.py "$RUNNER_TEMP/earlier" --trial "$RUNNER_TEMP/longer" | tee "$RUNNER_TEMP/counts.log"
+          .venv/bin/python -I -B ../portfolio/walkthroughs/lab/test/sparse.py < "$RUNNER_TEMP/counts.log"
       - name: Test sparse windows, block boundaries, wide counts and pandas agreement
         working-directory: measurements
         run: |
