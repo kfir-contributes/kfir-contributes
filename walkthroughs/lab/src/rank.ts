@@ -140,3 +140,36 @@ export function wideRank(
   const score = missing ? null : width === 1 ? 0 : Math.fround((below - above) / (width - 1));
   return { value, missing, below, tied, above, score };
 }
+
+// For a full window, a gap at position 0 rules out the first width
+// endpoints of each period. Count complete periods and the trailing one.
+function fullWindows(stop: number, width: number, spacing: number) {
+  if (spacing === 0) return Math.max(0, stop - width + 1);
+  const perPeriod = Math.max(0, spacing - width);
+  return Math.floor(stop / spacing) * perPeriod + Math.max(0, (stop % spacing) - width);
+}
+
+// Model a block after the native size checks. Endpoints in its overlap
+// already have results. No values or ranks are needed to predict the route.
+export function gapBlocks(length: number, width: number, spacing: number, limit: number) {
+  if (
+    ![length, width, spacing, limit].every(Number.isSafeInteger) ||
+    width < 1 ||
+    length < width ||
+    spacing < 0 ||
+    limit < 0
+  ) {
+    throw new RangeError("Expected a window that fits and nonnegative spacing and limit");
+  }
+  const blocks: { count: number; method: "skip" | "scan" | "sort" }[] = [];
+  for (let first = width - 1; first < length; ) {
+    const start = first + 1 - width;
+    const stop = Math.min(length, start + 2 * width);
+    const count = fullWindows(stop, width, spacing) - fullWindows(first, width, spacing);
+    const gaps = spacing > 0 && Math.ceil(stop / spacing) > Math.ceil(start / spacing);
+    const method = count === 0 ? "skip" : gaps && count <= limit ? "scan" : "sort";
+    blocks.push({ count, method });
+    first = stop;
+  }
+  return blocks;
+}

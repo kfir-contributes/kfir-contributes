@@ -1,7 +1,8 @@
 import { bar, choice, onPill, pills, select, setCaption, stage, element } from "./controls.ts";
-import { blockRanks, lastRankable, scanRank, wideRank } from "./rank.ts";
+import { blockRanks, gapBlocks, lastRankable, scanRank, wideRank } from "./rank.ts";
 import { initial, saveOptions } from "./route.ts";
 import precision from "../data/rank-precision.json";
+import sparse from "../data/rank-sparse.json";
 import timings from "../data/rank-times.json";
 
 const sequence = [4, 1, 3, 4, null, 2, 2, 6, 1, 2];
@@ -70,7 +71,7 @@ function showGaps(mask: number, minimum: number, toggle: (i: number) => void) {
   stage.innerHTML = `<div class="rank-window rank-gaps">
     <div class="gap-labels"><b>History</b><b>New positions</b></div>
     <ol aria-label="Toggle each observation">${cells.join("")}</ol>
-    <p>Tap a value to replace it with a gap. Tap again to restore it.</p>
+    <p>Earlier rule · Tap a value to add or remove a gap.</p>
     <p>✓ marks a position the direct scan can rank in a four-place window.</p></div>`;
   const buttons = stage.querySelectorAll<HTMLButtonElement>(".rank-gaps button");
   buttons.forEach((button, i) => {
@@ -92,10 +93,63 @@ function showGaps(mask: number, minimum: number, toggle: (i: number) => void) {
     const reason =
       positions.at(-1) !== last
         ? "Checking only the final value would lose this result."
-        : "One qualifying position is enough to require sorting.";
+        : "The earlier algorithm sorted on the first match.";
     setCaption(
       "Sort the block",
       `Position ${last + 1} qualifies with ${count} of 4 values present. ${reason}`,
+    );
+  }
+}
+
+function showSpacing(index: number) {
+  const { length, width, limit, rows } = sparse;
+  const { spacing, previous, trial, revised } = rows[index];
+  const groups = gapBlocks(length, width, spacing, limit);
+  const outputs = groups.reduce((sum, block) => sum + block.count, 0);
+  const heading = outputs.toLocaleString("en-US") + " qualifying windows";
+  const cards = groups
+    .map(
+      ({ count, method }, i) =>
+        `<li class="${method}" aria-label="Block ${i + 1}, ${count} results, ${method}">
+       <small>B${i + 1}</small><b>${count}</b><span>${method}</span>
+     </li>`,
+    )
+    .join("");
+  const sorted = groups.filter((block) => block.method === "sort").length;
+  const scanned = groups.filter((block) => block.method === "scan").length;
+  const rate = (label: string, ms: number) =>
+    `<div><span>${label}</span><strong>${ms.toFixed(3)} ms</strong></div>`;
+  stage.innerHTML = `<div class="rank-period">
+    <h3>${heading}</h3>
+    <p>32,768 readings · Each rank needs 4,096 in a row</p>
+    <ol aria-label="Qualifying endpoints per block and revised method">${cards}</ol>
+    <div class="period-times">${rate("Sort if any", previous)}${rate("Scan ≤128", trial)}${rate("Scan ≤32", revised)}</div>
+    <p>Blocks B1–B7 show the 32-result rule. Times are medians of six Linux samples.</p>
+  </div>`;
+  if (!outputs) {
+    setCaption(
+      "Skip all seven blocks",
+      "Every window includes a gap. All three versions skip sorting.",
+    );
+  } else if (!sorted) {
+    const k = groups[0].count;
+    setCaption(
+      "Seven sorts avoided",
+      `Each block has ${k} qualifying ${k === 1 ? "window" : "windows"}. Both scan limits avoid sorting. The earlier version sorted to get even one rank.`,
+    );
+  } else if (!scanned) {
+    setCaption(
+      "Sort all seven blocks",
+      spacing === 0
+        ? "Every reading is present. All three versions sort the blocks and use a frequency tree."
+        : groups[0].count <= 128
+          ? `All ${groups[0].count} results fit the 128 limit. That wins here, but slows down many ordered inputs. The ${limit} limit keeps sorting.`
+          : "Every block has more than 128 results. Both limits lead to sorting.",
+    );
+  } else {
+    setCaption(
+      `${sorted} sorts and ${scanned} scans`,
+      "Overlapping blocks advance by 4,097 places. The gaps repeat every 8,192. A block with just one result can sit between two with thousands.",
     );
   }
 }
@@ -157,13 +211,13 @@ function showPrecision(example: number, step: number) {
 }
 
 export function ranks(params: URLSearchParams) {
-  let view = initial(params, "view", 4);
+  let view = initial(params, "view", 5);
   let mask = initial(params, "mask", 1 << sample.length, firstOnly);
   bar.innerHTML =
     pills(
       "rank-mode",
       "Example",
-      ["Slide window", "Linux timings", "Missing data", "Float32"],
+      ["Slide window", "Linux timings", "Missing data", "Float32", "Gap spacing"],
       view,
     ) +
     '<span id="rank-inputs" class="rank-inputs">' +
@@ -193,12 +247,26 @@ export function ranks(params: URLSearchParams) {
     '<span id="wide-inputs" class="rank-inputs">' +
     choice("wide-case", "First window", starts, initial(params, "sample", starts.length, 2)) +
     choice("wide-step", "Result", ["1", "2", "3", "4"], initial(params, "result", 4)) +
+    '</span><span id="period-inputs" class="rank-inputs">' +
+    choice(
+      "rank-spacing",
+      "Interval",
+      sparse.rows.map(({ spacing }) =>
+        spacing === 0
+          ? "No gaps"
+          : spacing === 1
+            ? "Every value"
+            : spacing.toLocaleString("en-US"),
+      ),
+      initial(params, "spacing", sparse.rows.length, 1),
+    ) +
     "</span>";
   const step = select("rank-step"),
     min = select("rank-min");
   const data = select("rank-data"),
     size = select("rank-size");
   const need = select("gap-min");
+  const spacing = select("rank-spacing");
   const example = select("wide-case"),
     result = select("wide-step");
   function render(update: boolean) {
@@ -206,7 +274,11 @@ export function ranks(params: URLSearchParams) {
     element("time-inputs").hidden = view !== 1;
     element("gap-inputs").hidden = view !== 2;
     element("wide-inputs").hidden = view !== 3;
-    if (view === 3) {
+    element("period-inputs").hidden = view !== 4;
+    if (view === 4) {
+      showSpacing(+spacing.value);
+      if (update) saveOptions({ view, spacing: spacing.value });
+    } else if (view === 3) {
       showPrecision(+example.value, +result.value);
       if (update) saveOptions({ view, sample: example.value, result: result.value });
     } else if (view === 2) {
@@ -232,7 +304,7 @@ export function ranks(params: URLSearchParams) {
     need.value = "1";
     render(true);
   };
-  for (const control of [step, min, data, size, need, example, result])
+  for (const control of [step, min, data, size, need, example, result, spacing])
     control.onchange = () => render(true);
   render(false);
 }

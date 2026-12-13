@@ -66,14 +66,14 @@
     "title": "What changed in the last step?",
     "lead": "A rolling rank tells you how the newest value compares with its neighbors. When the window moves one place, most numbers stay put. Recounting them all gets expensive.",
     "lesson": "A Fenwick tree stores counts for ranges of values. Two lookups count earlier values below the newest one and those at or below it. That gives ties their average rank. Overlapping blocks keep memory proportional to the window size.",
-    "proof": "The revision matched the original on 720 arrays with 3,623,724 outputs. At width 4,096 the timing study went from 317.03 ms to 7.39 ms. A separate run with the precision fix went from 342.59 ms to 8.25 ms.",
-    "limit": "Small windows still use a scan. Float32 shows results from the C extension. The browser checks them by counting a run of zeroes in one step.",
+    "proof": "On 720 arrays the patch matched all 3,623,724 reference outputs. With one gap every 4,097 readings, only seven windows qualified. Scanning those seven cut the median from 8.993 ms to 0.112 ms.",
+    "limit": "The threshold trades speed on some random inputs for lower cost on ordered data. The browser predicts counts. The times and float32 results come from native Linux runs.",
     "walk": "https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/moving-ranks.md",
-    "source": "https://github.com/kfir-contributes/bottleneck/compare/e369acbfaeb3bf4c84864a8613f7b1271fb39b74...00ff2ff104e75cfaeb5f3225b6c8a88d623af144",
+    "source": "https://github.com/kfir-contributes/bottleneck/compare/e369acbfaeb3bf4c84864a8613f7b1271fb39b74...c078565f09c4dd040a7e632b034cf51ba2e86c49",
     "issue": "https://github.com/pydata/bottleneck/issues/466",
-    "checks": "https://github.com/kfir-contributes/bottleneck/actions/runs/49049726660",
-    "brief": "One 4,096-wide benchmark fell from 317 ms to 7.39 ms. A second study caught a case where adding later readings changed earlier ranks.",
-    "hint": "Select Float32. A window of zeroes should rank zero even if you append more values. Choose One gap to see when a missing rank is correct."
+    "checks": "https://github.com/kfir-contributes/bottleneck/actions/runs/49071961009/job/150947365835",
+    "brief": "The original compared 4,095 values per rank. A block algorithm cut one benchmark from 317 ms to 7.39 ms. A later refinement scans only the few windows that qualify.",
+    "hint": "Choose Gap spacing. Move from 4,096 to 4,097 to see why one extra reading matters, then try 4,128 and 4,129 to cross the scan limit."
   },
   {
     "id": "sql",

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
+import sparse from "../data/rank-sparse.json" with { type: "json" };
 import precision from "../data/rank-precision.json" with { type: "json" };
 import cases from "../src/cases.json" with { type: "json" };
 
@@ -248,6 +249,50 @@ try {
     }
   }
   await roundTrip("ranks?view=3&sample=2&result=3");
+  await page.getByRole("button", { name: "Gap spacing" }).click();
+  const spacing = page.locator("#rank-spacing");
+  assert.equal(await spacing.inputValue(), "1");
+  assert.equal(await decision(), "Seven sorts avoided");
+  await roundTrip("ranks?view=4&spacing=1");
+  for (const width of [1360, 960, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const [i, row] of sparse.rows.entries()) {
+      await spacing.selectOption({ value: String(i) });
+      const details = await page.locator(".rank-period").evaluate((section) => {
+        const blocks = Array.from(section.querySelectorAll("li"));
+        const items = [...blocks, ...section.querySelectorAll("strong")];
+        return {
+          results: blocks.map((el) => Number(el.querySelector("b").textContent)),
+          methods: blocks.map((el) => el.querySelector("span").textContent),
+          times: Array.from(section.querySelectorAll("strong"), (el) => el.textContent),
+          fits:
+            document.documentElement.scrollWidth <= innerWidth + 1 &&
+            section.scrollWidth <= section.clientWidth + 1 &&
+            items.every((el) => el.scrollWidth <= el.clientWidth + 1),
+        };
+      });
+      assert.ok(details.fits, `Spacing ${row.spacing} at ${width}`);
+      assert.equal(details.results.length, 7);
+      assert.equal(
+        details.results.reduce((a, b) => a + b),
+        row.outputs,
+      );
+      assert.deepEqual(
+        details.times,
+        [row.previous, row.trial, row.revised].map((x) => x.toFixed(3) + " ms"),
+      );
+      const routes = details.results.map((n) => (!n ? "skip" : n <= 32 ? "scan" : "sort"));
+      assert.deepEqual(details.methods, routes);
+      if (row.spacing === 8192) assert.equal(await decision(), "4 sorts and 3 scans");
+    }
+  }
+  await spacing.selectOption({ label: "4,128" });
+  assert.equal(await decision(), "Seven sorts avoided");
+  await spacing.focus();
+  await spacing.press("ArrowDown");
+  assert.equal(await decision(), "Sort all seven blocks");
+  await roundTrip("ranks?view=4&spacing=5");
+
   await page.setViewportSize({ width: 1200, height: 900 });
 
   await chapter("lark");
@@ -662,7 +707,7 @@ try {
   await page.waitForFunction(() => location.hash === "#math");
   assert.deepEqual(errors, []);
   console.log(
-    "Eleven chapters, 70 flights, 27 sign tables, 1,024 gap patterns, 32 token settings, 12 callback traces, 6 paired final notes, 4 split outlines, 12 float32 comparisons and 195 responsive views verified offline.",
+    "Eleven chapters, 70 flights, 27 sign tables, 1,024 gap patterns, 32 token settings, 12 callback traces, 6 paired final notes, 4 split outlines, 12 float32 comparisons, 12 gap spacings and 255 responsive views verified offline.",
   );
 } finally {
   await browser.close();

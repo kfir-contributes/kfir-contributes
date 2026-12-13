@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { blockRanks, lastRankable, scanRank, wideRank } from "../src/rank.ts";
+import { blockRanks, gapBlocks, lastRankable, scanRank, wideRank } from "../src/rank.ts";
+import sparse from "../data/rank-sparse.json" with { type: "json" };
 import precision from "../data/rank-precision.json" with { type: "json" };
 
 test("every six-value sequence agrees with the direct scan at every step", () => {
@@ -165,4 +166,72 @@ test("single-precision rounding reproduces the two earlier algorithms on native 
   }
   assert.equal(checked, 12);
   assert.equal(changedAfterAppend, 7);
+});
+
+test("period counts agree with inspecting each window, including overlaps and short tails", () => {
+  let cases = 0;
+  for (let width = 1; width <= 10; width++) {
+    for (let length = width; length <= 5 * width + 1; length++) {
+      for (let spacing = 0; spacing <= 2 * width + 1; spacing++) {
+        const row = Array.from({ length }, (_, i) => !spacing || i % spacing !== 0);
+        const expected = [];
+        let first = width - 1;
+        while (first < length) {
+          const start = first + 1 - width;
+          const chunk = row.slice(start, start + 2 * width);
+          let count = 0;
+          for (let i = width; i <= chunk.length; i++)
+            if (chunk.slice(i - width, i).every(Boolean)) count++;
+          expected.push({ count, full: chunk.every(Boolean) });
+          first += chunk.length - width + 1;
+        }
+        for (const limit of [0, 1, 2, width]) {
+          const want = expected.map(({ count, full }) => ({
+            count,
+            method: count === 0 ? "skip" : full || count > limit ? "sort" : "scan",
+          }));
+          assert.deepEqual(gapBlocks(length, width, spacing, limit), want);
+          cases++;
+        }
+      }
+    }
+  }
+  assert.equal(cases, 15120);
+  for (const args of [
+    [2, 3, 0, 1],
+    [4, 0, 0, 0],
+    [4, 3, -1, 1],
+    [4, 2, 1, 1.5],
+  ]) {
+    assert.throws(() => gapBlocks(...args), RangeError);
+  }
+});
+
+test("the full-window formula reproduces every count from the native spacing sweep", () => {
+  const { length, width, limit, rows } = sparse;
+  assert.deepEqual([length, width, limit], [32768, 4096, 32]);
+  assert.deepEqual(
+    rows.map((row) => row.spacing),
+    [4096, 4097, 4104, 4127, 4128, 4129, 4160, 4224, 4225, 8192, 0, 1],
+  );
+  for (const { spacing, outputs } of rows) {
+    const blocks = gapBlocks(length, width, spacing, limit);
+    assert.equal(blocks.length, 7);
+    assert.equal(
+      blocks.reduce((sum, { count }) => sum + count, 0),
+      outputs,
+      String(spacing),
+    );
+    if (spacing === 8192) {
+      assert.deepEqual(
+        blocks.map(({ count }) => count),
+        [4096, 1, 4095, 3, 4093, 5, 4091],
+      );
+    }
+    if (spacing >= width && spacing <= 4225) {
+      const expected = spacing - width;
+      const method = !expected ? "skip" : expected <= limit ? "scan" : "sort";
+      for (const block of blocks) assert.deepEqual(block, { count: expected, method });
+    }
+  }
 });

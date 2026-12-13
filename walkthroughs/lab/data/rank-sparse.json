@@ -1,0 +1,96 @@
+{
+  "measurementRevision": "35a0fe57a84283963f2b581ac72e0988ad3f17a4",
+  "job": "https://github.com/kfir-contributes/bottleneck/actions/runs/49071961009/job/150947365835",
+  "previous": "00ff2ff104e75cfaeb5f3225b6c8a88d623af144",
+  "trial": "297158f93ef3b51ef01d5abe7f74ed92686048dc",
+  "candidate": "c078565f09c4dd040a7e632b034cf51ba2e86c49",
+  "length": 32768,
+  "width": 4096,
+  "limit": 32,
+  "rows": [
+    {
+      "spacing": 4096,
+      "outputs": 0,
+      "previous": 0.070759,
+      "trial": 0.080895,
+      "revised": 0.082655
+    },
+    {
+      "spacing": 4097,
+      "outputs": 7,
+      "previous": 8.99292,
+      "trial": 0.108543,
+      "revised": 0.112334
+    },
+    {
+      "spacing": 4104,
+      "outputs": 56,
+      "previous": 8.999932,
+      "trial": 0.276991,
+      "revised": 0.27935
+    },
+    {
+      "spacing": 4127,
+      "outputs": 217,
+      "previous": 9.018477,
+      "trial": 0.829073,
+      "revised": 0.829264
+    },
+    {
+      "spacing": 4128,
+      "outputs": 224,
+      "previous": 8.999825,
+      "trial": 0.849804,
+      "revised": 0.853658
+    },
+    {
+      "spacing": 4129,
+      "outputs": 231,
+      "previous": 9.043746,
+      "trial": 0.875828,
+      "revised": 9.016614
+    },
+    {
+      "spacing": 4160,
+      "outputs": 448,
+      "previous": 9.018449,
+      "trial": 1.61464,
+      "revised": 9.030163
+    },
+    {
+      "spacing": 4224,
+      "outputs": 896,
+      "previous": 9.010805,
+      "trial": 3.149392,
+      "revised": 9.036756
+    },
+    {
+      "spacing": 4225,
+      "outputs": 903,
+      "previous": 9.016128,
+      "trial": 9.036759,
+      "revised": 9.040018
+    },
+    {
+      "spacing": 8192,
+      "outputs": 16384,
+      "previous": 9.172237,
+      "trial": 5.353341,
+      "revised": 5.351011
+    },
+    {
+      "spacing": 0,
+      "outputs": 28673,
+      "previous": 9.38306,
+      "trial": 9.323914,
+      "revised": 9.330082
+    },
+    {
+      "spacing": 1,
+      "outputs": 0,
+      "previous": 0.057524,
+      "trial": 0.053247,
+      "revised": 0.054273
+    }
+  ]
+}
