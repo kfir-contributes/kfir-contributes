@@ -54,7 +54,7 @@
     "issue": "https://github.com/lark-parser/lark/issues/1436",
     "checks": "https://github.com/kfir-contributes/lark/actions/runs/49053879638",
     "brief": "Two grammars each gave 256 identical trees. The patch kept the one valid path in one grammar and all 256 in the other.",
-    "hint": "In Groups, reverse ab to force a split. Then try aabc. The earlier patch returned six results where eight are valid. Use Next grouping to inspect all eight."
+    "hint": "In Groups, reverse ab to force a split. Try aabc to see eight valid groupings. In Fields, move from eight to nine letters to see when the compiler starts sharing rules."
   },
   {
     "id": "ranks",

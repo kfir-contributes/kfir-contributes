@@ -3,6 +3,8 @@ import { chromium } from "playwright-core";
 import sparse from "../data/rank-sparse.json" with { type: "json" };
 import precision from "../data/rank-precision.json" with { type: "json" };
 import cases from "../src/cases.json" with { type: "json" };
+import fieldLesson from "../src/field-case.json" with { type: "json" };
+import widths from "../data/optional-fields.json" with { type: "json" };
 
 const launchOptions = process.env.CHROME_PATH
   ? { executablePath: process.env.CHROME_PATH }
@@ -444,6 +446,93 @@ try {
   }
   await page.setViewportSize({ width: 1200, height: 900 });
 
+  await page.getByRole("button", { name: "Fields", exact: true }).click();
+  assert.equal(await visibleTree(), "ACEGIK");
+  assert.equal(await page.locator("#title").innerText(), fieldLesson.title);
+  assert.deepEqual(await countOutputs(), ["4,108", "46", "4,096"]);
+  assert.deepEqual(
+    await page
+      .locator("#links a")
+      .evaluateAll((links) => links.slice(0, 4).map((link) => link.href)),
+    [fieldLesson.walk, fieldLesson.source, fieldLesson.issue, fieldLesson.checks],
+  );
+  await page.locator("#field-0").press("Space");
+  assert.equal(await page.evaluate(() => document.activeElement.id), "field-0");
+  assert.equal(await visibleTree(), "CEGIK");
+  assert.equal(await page.locator("#field-2 span").textContent(), "0");
+  assert.equal(await page.locator("#field-0").getAttribute("aria-pressed"), "false");
+  await roundTrip("lark?form=5&width=12&mask=1364");
+  await page.locator("#fields-all").press("Enter");
+  assert.equal(await visibleTree(), "ABCDEFGHIJKL");
+  assert.equal(await page.locator("#field-11 span").textContent(), "11");
+  await page.locator("#field-width").selectOption({ label: "8" });
+  assert.deepEqual(await countOutputs(), ["264", "264", "256"]);
+  await roundTrip("lark?form=5&width=8&mask=255");
+  await page.locator("#field-width").selectOption({ label: "9" });
+  assert.deepEqual(await countOutputs(), ["521", "34", "512"]);
+  await page.locator("#fields-invert").press("Enter");
+  assert.equal(await visibleTree(), "I");
+  assert.equal(await page.evaluate(() => document.activeElement.id), "fields-invert");
+  await roundTrip("lark?form=5&width=9&mask=256");
+  await page.locator("#fields-none").click();
+  assert.equal(await visibleTree(), "Empty input");
+  assert.equal(await page.locator('.field-letters [aria-pressed="true"]').count(), 0);
+  await roundTrip("lark?form=5&width=9&mask=0");
+  for (const { width, before, after } of widths) {
+    await page.locator("#field-width").selectOption({ label: String(width) });
+    assert.equal(await page.locator(".field-letters button").count(), width);
+    assert.deepEqual(
+      await countOutputs(),
+      [before, after, 2 ** width].map((n) => n.toLocaleString("en-US")),
+    );
+    await page.locator("#fields-all").click();
+    assert.equal(await visibleTree(), "ABCDEFGHIJKL".slice(0, width));
+  }
+  assert.equal(
+    await page.locator('#printable a[href$="optional-fields.md"]').getAttribute("href"),
+    fieldLesson.walk,
+  );
+  await chapter("lark?form=5&width=0&mask=4096");
+  await page.waitForFunction(
+    () => document.querySelector(".parse-tree code")?.textContent === "ACEGIK",
+  );
+  assert.equal(await page.locator(".field-letters button").count(), 12);
+  await page.getByRole("button", { name: "Two rules", exact: true }).click();
+  const repeated = cases.find((item) => item.id === "lark");
+  assert.equal(await page.locator("#title").innerText(), repeated.title);
+  assert.equal(await page.locator("#links a").first().getAttribute("href"), repeated.walk);
+  assert.ok(await page.locator("#field-width").isHidden());
+
+  for (const width of [1360, 960, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const [n, mask, text] of [
+      [1, 0, "Empty input"],
+      [8, 129, "AH"],
+      [9, 256, "I"],
+      [12, 4095, "ABCDEFGHIJKL"],
+    ]) {
+      await chapter(`lark?form=5&width=${n}&mask=${mask}`);
+      await page.waitForFunction(
+        (word) => document.querySelector(".parse-tree code")?.textContent === word,
+        text,
+      );
+      assert.equal(await page.locator(".field-letters button").count(), n);
+      assert.ok(
+        await page.evaluate(() => {
+          const boxes = document.querySelectorAll(
+            "#stage, #controls, #grammar, .field-letters, .field-actions, .parse-tree, .parse-counts > div",
+          );
+          return (
+            document.documentElement.scrollWidth <= innerWidth + 1 &&
+            [...boxes].every((box) => box.scrollWidth <= box.clientWidth + 1)
+          );
+        }),
+        `Fields at ${width} for ${n} letters`,
+      );
+    }
+  }
+  await page.setViewportSize({ width: 1200, height: 900 });
+
   await chapter("sql");
   assert.deepEqual(await page.locator(".flow .part").allTextContents(), [
     "ALTER DATABASE db",
@@ -785,7 +874,7 @@ try {
   await page.waitForFunction(() => location.hash === "#math");
   assert.deepEqual(errors, []);
   console.log(
-    "Eleven chapters, 70 flights, 27 sign tables on two input sets, 1,024 gap patterns, 32 token settings, 12 callback traces, 6 paired final notes, 4 split outlines, 12 float32 comparisons, 12 gap spacings, 3 mixed comparisons and 270 responsive views verified offline.",
+    "Eleven chapters, 70 flights, 27 sign tables on two input sets, 1,024 gap patterns, 32 token settings, 12 callback traces, 6 paired final notes, 4 split outlines, 12 float32 comparisons, 12 gap spacings, 3 mixed comparisons, 12 field widths in the selector and 290 responsive views verified offline.",
   );
 } finally {
   await browser.close();

@@ -1,0 +1,12 @@
+{
+  "title": "How can 46 rules describe 4,096 inputs?",
+  "lead": "Each of twelve letters can appear once, in order, or be left out. Lark originally wrote a separate alternative for every selection.",
+  "hint": "Set Width to 8 and then 9. Watch the rule counts. Press a letter to see how the later positions shift.",
+  "lesson": "At nine optional letters the fork starts sharing the ends of rules. For each step it keeps the current letter and the rest, just the letter, or just the rest. Only the outer rule needs an empty choice.",
+  "proof": "For widths one through twelve, LALR and Earley each returned the same 45,057 field positions across 8,190 inputs before and after the change. Both rejected 364 repeated or reversed pairs.",
+  "limit": "The viewer models one ordered grammar. The fork leaves competing prefixes, edited tokens and ignore rules alone. The counts measure grammar size.",
+  "walk": "https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/optional-fields.md",
+  "source": "https://github.com/kfir-contributes/lark/compare/70bc2f773a047b2212e5af45771e9852b07e73f3...f1460df0f2c313a60fe3930372f1d45121e4b85b",
+  "issue": "https://github.com/lark-parser/lark/issues/190",
+  "checks": "https://github.com/kfir-contributes/lark/actions/runs/49082741914/job/150981211356"
+}

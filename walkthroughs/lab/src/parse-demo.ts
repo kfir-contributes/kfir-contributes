@@ -9,6 +9,7 @@ import {
   groupings,
   sampleWord,
 } from "./derivations.ts";
+import { optionalFields, widths } from "./fields.ts";
 import { initial, saveOptions } from "./route.ts";
 
 function branch(right: boolean) {
@@ -122,10 +123,60 @@ function explainGroups(word: string, optional: number) {
   return `Each of the ${optional} optional breaks doubles the count. A step backwards forces a break.`;
 }
 
-export function lark(params: URLSearchParams) {
+function drawFields(width: number, mask: number, change: (value: number) => void) {
+  const plan = optionalFields(width);
+  const word = plan.word(mask);
+  const positions = plan.read(word)!;
+  const buttons = positions.map((field, i) => {
+    const letter = plan.alphabet[i];
+    const label = field ? `${letter} at position ${field.start}` : `${letter} omitted`;
+    return `<button type="button" id="field-${i}" aria-label="${label}" aria-pressed="${!!field}">
+        ${letter}<span>${field?.start ?? "–"}</span></button>`;
+  });
+  const shared = plan.after < plan.before;
+  const count = (label: string, number: number, color = "") =>
+    `<div><b>${label}</b><output class="${color}">${number.toLocaleString("en-US")}</output></div>`;
+  stage.innerHTML = `<div class="parse-demo field-demo">
+    <p>Choose letters. The numbers show their positions in the input, starting at zero.</p>
+    <div class="field-letters" role="group" aria-label="Optional letters">${buttons.join("")}</div>
+    <div class="parse-tree">
+      <code>${word || "Empty input"}</code>
+      <div class="field-actions">
+        <button type="button" id="fields-none">None</button>
+        <button type="button" id="fields-all">All</button>
+        <button type="button" id="fields-invert">Invert</button>
+      </div>
+    </div>
+    <div class="parse-counts">
+      ${count("Rules before", plan.before, shared ? "before" : "")}
+      ${count("Rules on fork", plan.after, shared ? "after" : "")}
+      ${count("Valid inputs", plan.inputs)}
+    </div></div>`;
+
+  function bind(id: string, next: number) {
+    element(id).onclick = () => {
+      change(next);
+      element(id).focus({ preventScroll: true });
+    };
+  }
+  for (let i = 0; i < width; ++i) bind("field-" + i, mask ^ (1 << i));
+  bind("fields-none", 0);
+  bind("fields-all", plan.inputs - 1);
+  bind("fields-invert", mask ^ (plan.inputs - 1));
+
+  const summary = shared
+    ? `${width} named fields + ${width - 1} joins × 3 choices + 1 empty choice = ${plan.after} rules.`
+    : `Both versions keep all ${plan.inputs} selections inline and add ${width} named ${width === 1 ? "field" : "fields"}.`;
+  setCaption(`${word.length} of ${width} selected`, summary);
+}
+
+export function lark(params: URLSearchParams, showFields: (active: boolean) => void) {
   const tokenMode = forms.length;
   const groupMode = tokenMode + 1;
-  let form = initial(params, "form", groupMode + 1);
+  const fieldMode = groupMode + 1;
+  let form = initial(params, "form", fieldMode + 1);
+  let width = initial(params, "width", widths.length + 1, widths.length) || widths.length;
+  let mask = initial(params, "mask", 1 << width, 0b010101010101 & ((1 << width) - 1));
   let word = sampleWord(params.get("word"));
   let grouping = form === groupMode ? initial(params, "path", groupings(word).ways) : 0;
   let left = initial(params, "left", 4, 1);
@@ -133,12 +184,19 @@ export function lark(params: URLSearchParams) {
   let size = initial(params, "size", lengths.length, lengths.length - 1);
   let path = form >= tokenMode ? 0 : initial(params, "path", routeCount(size, form));
   bar.innerHTML =
-    pills("grammar", "Grammar", [...forms, "Tokens", "Groups"], form) +
+    pills("grammar", "Grammar", [...forms, "Tokens", "Groups", "Fields"], form) +
+    choice("field-width", "Width", widths, width - 1) +
     choice("letters", "Letters", lengths, size) +
     choice("word-size", "Letters", lengths.slice(0, 5), word.length - 1) +
     choice("rule-order", "Order", order, initial(params, "order", order.length));
   const letters = select("letters");
   const wordSize = select("word-size");
+  const fieldWidth = select("field-width");
+  fieldWidth.onchange = () => {
+    width = Number(fieldWidth.value) + 1;
+    mask &= (1 << width) - 1;
+    draw(true);
+  };
   const declaration = select("rule-order");
   declaration.onchange = () => draw(true);
 
@@ -146,6 +204,15 @@ export function lark(params: URLSearchParams) {
     letters.closest("label")!.hidden = form >= tokenMode;
     wordSize.closest("label")!.hidden = form !== groupMode;
     declaration.closest("label")!.hidden = form !== tokenMode;
+    fieldWidth.closest("label")!.hidden = form !== fieldMode;
+    if (form === fieldMode) {
+      drawFields(width, mask, (next) => {
+        mask = next;
+        draw(true);
+      });
+      if (update) saveOptions({ form, width, mask });
+      return;
+    }
     if (form === groupMode) {
       drawGroups(word, grouping, (newWord, newPath) => {
         word = newWord;
@@ -199,6 +266,7 @@ export function lark(params: URLSearchParams) {
   }
   onPill("grammar", (value) => {
     form = value;
+    showFields(form === fieldMode);
     if (form === 0) path = 0;
     draw(true);
   });
@@ -215,5 +283,6 @@ export function lark(params: URLSearchParams) {
     size = next;
     draw(true);
   };
+  showFields(form === fieldMode);
   draw(false);
 }

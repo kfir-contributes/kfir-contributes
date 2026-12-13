@@ -1691,9 +1691,6 @@ caption {
   white-space: nowrap;
 }
 @media (max-width: 580px) {
-  #grammar button:last-child {
-    grid-column: 1 / -1;
-  }
   .group-demo .parse-tree {
     display: grid;
     justify-items: center;
@@ -1701,5 +1698,73 @@ caption {
   }
   .group-demo .parse-tree code {
     font-size: 16px;
+  }
+}
+
+.field-letters,
+.field-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.field-letters {
+  margin: 14px 0;
+}
+.field-demo button {
+  background: white;
+  border: 1px solid #98b3ce;
+  border-radius: 7px;
+  color: var(--blue);
+}
+.field-demo button:hover {
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.field-letters button {
+  width: 44px;
+  padding-block: 6px;
+  font: bold 18px var(--mono);
+}
+.field-letters span {
+  display: block;
+  font: 14px var(--mono);
+  margin-top: 4px;
+}
+.field-letters button[aria-pressed="true"] {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: white;
+}
+.field-actions button {
+  min-height: 36px;
+  padding-inline: 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.field-demo .parse-tree {
+  gap: 8px 16px;
+}
+.field-demo .parse-tree code {
+  font: bold 17px var(--mono);
+  min-width: 12ch;
+}
+@media (max-width: 980px) {
+  .field-letters {
+    max-width: 290px;
+    margin-inline: auto;
+  }
+}
+@media (max-width: 405px) {
+  .field-letters {
+    max-width: 240px;
+  }
+  .field-letters button {
+    width: 35px;
+  }
+  .field-actions button {
+    padding-inline: 10px;
+  }
+  .field-demo .parse-counts output {
+    font-size: 22px;
   }
 }

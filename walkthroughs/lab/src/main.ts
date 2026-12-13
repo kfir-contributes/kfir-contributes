@@ -1,4 +1,5 @@
 import chapters from "./cases.json";
+import fieldLesson from "./field-case.json";
 import { element, select } from "./controls.ts";
 import { turf, leaflet, poly } from "./geometry.ts";
 import { sql, ajv } from "./logic.ts";
@@ -9,7 +10,7 @@ import { ranks } from "./rank-demo.ts";
 import { lark } from "./parse-demo.ts";
 import { readRoute } from "./route.ts";
 
-const demos = { turf, ranks, lark, sql, leaflet, flight, beets, ajv, math, mido, poly };
+const demos = { turf, ranks, sql, leaflet, flight, beets, ajv, math, mido, poly };
 const profile = "https://github.com/kfir-contributes";
 const run = profile + "/kfir-contributes#verification";
 const ids = chapters.map((item) => item.id);
@@ -53,18 +54,7 @@ if (location.protocol === "https:" && navigator.clipboard) {
 
 const explanation = (title: string, copy: string) =>
   `<div><h2>${title}</h2><p>${copy}</p></div>`;
-function show(focus: boolean) {
-  const { index, params } = readRoute(location.hash, ids);
-  const item = chapters[index];
-  const neighbor = (n: number) => chapters[(index + n + chapters.length) % chapters.length];
-  document.title = item.name + " | Kfir’s engineering walkthroughs";
-  menu.value = item.id;
-  for (const a of navigation.querySelectorAll("a")) {
-    if (a.hash === "#" + item.id) a.setAttribute("aria-current", "page");
-    else a.removeAttribute("aria-current");
-  }
-  element("meta").innerHTML =
-    `<strong>${item.name}</strong><span>${item.lang}</span><em>${item.status}</em>`;
+function describe(item: typeof fieldLesson) {
   element("title").textContent = item.title;
   element("lead").textContent = item.lead;
   element("try").innerHTML = `<strong>Try it</strong>${item.hint}`;
@@ -77,6 +67,20 @@ function show(focus: boolean) {
     link(item.issue, item.issue.includes("/pull/") ? "Live PR" : "Discussion") +
     link(item.checks, "Tests") +
     link(run, "Verification");
+}
+
+function show(focus: boolean) {
+  const { index, params } = readRoute(location.hash, ids);
+  const item = chapters[index];
+  const neighbor = (n: number) => chapters[(index + n + chapters.length) % chapters.length];
+  document.title = item.name + " | Kfir’s engineering walkthroughs";
+  menu.value = item.id;
+  for (const a of navigation.querySelectorAll("a")) {
+    if (a.hash === "#" + item.id) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
+  }
+  element("meta").innerHTML =
+    `<strong>${item.name}</strong><span>${item.lang}</span><em>${item.status}</em>`;
   for (const [id, label, offset] of [
     ["prev", "Previous", -1],
     ["next", "Next", 1],
@@ -85,7 +89,12 @@ function show(focus: boolean) {
     button(id).textContent = label + " · " + target.name;
     button(id).onclick = () => (location.hash = target.id);
   }
-  demos[item.id as keyof typeof demos](params);
+  if (item.id === "lark") {
+    lark(params, (active) => describe(active ? fieldLesson : item));
+  } else {
+    describe(item);
+    demos[item.id as keyof typeof demos](params);
+  }
   if (focus) {
     element("chapter").focus({ preventScroll: true });
     window.scrollTo(0, 0);
@@ -93,14 +102,15 @@ function show(focus: boolean) {
 }
 
 const printLink = (url: string, label: string) => `<a href="${url}">${label}</a>`;
+const fieldLink = " &nbsp; " + printLink(fieldLesson.walk, "4,108 rules to 46");
 element("printable").innerHTML =
   `<header><h1>Kfir · Open-source engineering</h1>
-<p>Eleven reproducible examples in Python, C, TypeScript and JavaScript, checked December 12, 2026.</p>
+<p>Eleven reproducible examples in Python, C, TypeScript and JavaScript, checked December 13, 2026.</p>
 <p>${printLink(profile, "github.com/kfir-contributes")} &nbsp; ${printLink(run, "Test evidence")}</p></header>` +
   chapters
     .map(
       (item) =>
-        `<article><div><h2>${printLink(item.walk, item.name)}</h2><small>${item.lang}<br>${item.status}</small></div><div><p>${item.brief}</p><small>${printLink(item.source, "Code")} &nbsp; ${printLink(item.issue, "Upstream")} &nbsp; ${printLink(item.checks, "Tests")}</small></div></article>`,
+        `<article><div><h2>${printLink(item.walk, item.name)}</h2><small>${item.lang}<br>${item.status}</small></div><div><p>${item.brief}</p><small>${printLink(item.source, "Code")} &nbsp; ${printLink(item.issue, "Upstream")} &nbsp; ${printLink(item.checks, "Tests")}${item.id === "lark" ? fieldLink : ""}</small></div></article>`,
     )
     .join("") +
   "<footer>Statuses reflect the linked evidence on the date above. Upstream review and merge decisions belong to the project maintainers.</footer>";

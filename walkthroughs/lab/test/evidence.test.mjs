@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { readRoute, indexInRange } from "../src/route.ts";
 import cases from "../src/cases.json" with { type: "json" };
+import fieldLesson from "../src/field-case.json" with { type: "json" };
 import wms from "../data/wms.json" with { type: "json" };
 import traces from "../data/albums.json" with { type: "json" };
 import handoff from "../data/midi-handoff.json" with { type: "json" };
@@ -51,7 +52,7 @@ test("the document embeds its code and styles, with matching content hashes", ()
     assert.ok(html.includes(tag + "-src 'sha256-" + digest + "'"));
   }
   assert.doesNotMatch(html, /<(?:script|img) [^>]*src=|<link [^>]*stylesheet/i);
-  for (const entry of cases) {
+  for (const entry of [...cases, fieldLesson]) {
     for (const key of ["source", "walk", "issue", "checks"]) {
       const url = new URL(entry[key]);
       assert.equal(url.origin, "https://github.com");
