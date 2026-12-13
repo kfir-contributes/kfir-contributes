@@ -2,7 +2,7 @@
 
 [Leaflet merged a JavaScript fix for map requests](https://github.com/Leaflet/Leaflet/pull/10691). [Turf #3224](https://github.com/Turfjs/turf/pull/3224) addresses a geometry error in TypeScript. A [Python and C patch on a Bottleneck fork](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/moving-ranks.md) reduced one rolling-rank benchmark from 317 ms to 7.39 ms.
 
-**[Download eleven interactive examples (ZIP)](https://github.com/kfir-contributes/kfir-contributes/archive/6b14a24dcb51b48d2ae2b750dde249eb4b85c589.zip)** · [Quick tour](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/lab/README.md) · [Source and verification](#verification)
+**[Download eleven interactive examples (ZIP)](https://github.com/kfir-contributes/kfir-contributes/archive/61fd59cc3d03617c3960ffe618e76cb764dcf5a9.zip)** · [Quick tour](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/lab/README.md) · [Source and verification](#verification)
 
 Extract the archive and open `index.html`. Change an input to compare the results offline. **Print brief** gives you a one-page summary with links to code and tests.
 
@@ -93,6 +93,8 @@ In math.js 15.3.0, natural sorting ranks `"0.5" < "1e-7" < "1e-6" < "0.5"`. Each
 
 A triangle search finds the cycle. Ties need a stronger check. Two tied items must compare the same way against every third item. A [TypeScript verifier](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/natural-order/audit.md) returns the conflicting inputs in quadratic time and linear space. It agreed with an independent check on **78,732 comparison tables**. [Run the example and trace the conversions](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/natural-order/README.md)
 
+**A separate experiment.** Replacing the text comparator removed the string cycle. The [mixed-type cycle](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/natural-order/mixed.md) survived. In one sample of 36 values, keeping BigInts and numbers together removed all 272 cycles by changing only Boolean–BigInt comparisons. [TypeScript control](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/natural-order/mixed.ts) · [Exact numeric checks](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/natural-order/mixed.test.ts)
+
 ## Six more case studies
 
 | Project | Problem and result | Evidence |
@@ -154,7 +156,7 @@ When a device closes, a reader waiting on an empty queue needs a wake-up signal.
 
 Those tests missed a [callback that closes its own input](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/rtmidi-close.md#when-a-callback-closes-its-own-input). The first patch could send the marker to a music application. The revision stops delivery at the closing note, keeps later notes available and avoids a call to a deleted device. All **136 closing cases** and 17 open-port controls passed on a simulated driver.
 
-One [final note](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/rtmidi-close.md#can-a-note-arrive-after-the-end) could still arrive after the reader stopped. The writer and the closer now use a separate lock. The closer takes it after the driver returns, so a driver waiting for the writer can finish. Across **204 simulated cases**, late notes fell from 68 to zero. The [Linux replay](https://github.com/kfir-contributes/kfir-contributes/actions/runs/49073502233/job/150952198210) reproduces the failure first, then runs the fix and all 133 tests.
+One [final note](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/rtmidi-close.md#can-a-note-arrive-after-the-end) could still arrive after the reader stopped. The writer and the closer now use a separate lock. The closer takes it after the driver returns, so a driver waiting for the writer can finish. Across **204 simulated cases**, late notes fell from 68 to zero. The [Linux replay](https://github.com/kfir-contributes/kfir-contributes/actions/runs/49075478804/job/150958391848) reproduces the failure first, then runs the fix and all 133 tests.
 
 ### Mapbox Polylabel · Knowing when to stop searching
 
@@ -168,12 +170,12 @@ Polylabel searches for the largest circle that fits in a polygon. A 32 × 2 rect
 
 ## Verification
 
-[Linux results for all eleven examples](https://github.com/kfir-contributes/kfir-contributes/actions/runs/49073502233) · [Exact revisions and commands](https://github.com/kfir-contributes/kfir-contributes/blob/697ade7b3cfb136059d6d002a6c263be4e6b3081/.github/workflows/replay-walkthroughs.yml) · [Viewer source](https://github.com/kfir-contributes/kfir-contributes/tree/6a9ec464e1c0b2aea54485dca304889e98459d2c/walkthroughs/lab)
+[Linux results for all eleven examples](https://github.com/kfir-contributes/kfir-contributes/actions/runs/49075478804) · [Exact revisions and commands](https://github.com/kfir-contributes/kfir-contributes/blob/843685b4290a29b5832d493d02a4f2350a34eb61/.github/workflows/replay-walkthroughs.yml) · [Viewer source](https://github.com/kfir-contributes/kfir-contributes/tree/b892fa9b78501d5c919abdc9628d6dd0a6ab01f2/walkthroughs/lab)
 
 The Linux jobs rebuild the viewer, test it offline and run the examples against pinned source revisions. The rolling-rank checks compile six revisions, verify the saved results and compare two scan limits across 254 inputs. A separate timing test uses pandas on the same arrays. Timings vary between runs. To verify the download, compare the SHA-256 of the extracted `index.html` with the value below.
 
 ```text
-69651bbfc4d5c9190fd1ac730d6da1d3a5b9e9afd85f8eabc11faa18be07e7a8
+ef452d4afc12394eb9dea2f805f4622215edea2c3ca79ed7f681a9037e12a08b
 ```
 
 <details>
