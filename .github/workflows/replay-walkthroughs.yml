@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: d2b073ec5888a37cb15557fc14b9beb33f7a1a36
+          ref: fde27e8ffe9f38e659ec35db1e1b8d110b13976e
           path: portfolio
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
@@ -26,11 +26,11 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: kfir-contributes/lark
-          ref: 56e08121eae468071be4a81de2e865bf69efbf9b
+          ref: 40da0d98096cc9fed89c49b2c4c18c1f5d3c282e
           path: lark-review
           fetch-depth: 10
           persist-credentials: false
-      - name: Check token visibility on three Lark revisions and compare Earley and LALR results
+      - name: Compare saved token trees, nested groupings and parser behavior on four Lark revisions
         run: python -I -B portfolio/walkthroughs/replay-parses.py lark-review
       - name: Count derivations directly on the original and revised Lark forests
         run: |
@@ -243,7 +243,7 @@ jobs:
           dist=../../../turf/packages/turf-line-offset/dist
           node test/replay.mjs turf "$dist/before-1735.mjs" "$dist/index.js"
           node test/replay.mjs polylabel ../../../polylabel/before.mjs ../../../polylabel/polylabel.js
-          echo "a950d82a71bbe7778e615ecb748c6fde19ab04a1a06d977fe142805811727929  dist/index.html" | sha256sum --check
+          echo "988ea52129a0f474c869f4587eed70e9d76e384af90d3bdd19f83bd296c37cac  dist/index.html" | sha256sum --check
       - name: Exercise all eleven chapters offline in Chrome
         working-directory: portfolio/walkthroughs/lab
         run: |
@@ -292,7 +292,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: d2b073ec5888a37cb15557fc14b9beb33f7a1a36
+          ref: fde27e8ffe9f38e659ec35db1e1b8d110b13976e
           path: portfolio
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
