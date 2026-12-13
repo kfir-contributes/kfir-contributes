@@ -1,5 +1,6 @@
 import chapters from "./cases.json";
 import fieldLesson from "./field-case.json";
+import tableLesson from "./table-case.json";
 import { element, select } from "./controls.ts";
 import { turf, leaflet, poly } from "./geometry.ts";
 import { sql, ajv } from "./logic.ts";
@@ -90,7 +91,8 @@ function show(focus: boolean) {
     button(id).onclick = () => (location.hash = target.id);
   }
   if (item.id === "lark") {
-    lark(params, (active) => describe(active ? fieldLesson : item));
+    const lessons = { fields: fieldLesson, tables: tableLesson, trees: item };
+    lark(params, (key) => describe(lessons[key]));
   } else {
     describe(item);
     demos[item.id as keyof typeof demos](params);

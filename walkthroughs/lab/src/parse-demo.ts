@@ -9,6 +9,7 @@ import {
   groupings,
   sampleWord,
 } from "./derivations.ts";
+import { drawTable } from "./table-demo.ts";
 import { optionalFields, widths } from "./fields.ts";
 import { initial, saveOptions } from "./route.ts";
 
@@ -170,11 +171,20 @@ function drawFields(width: number, mask: number, change: (value: number) => void
   setCaption(`${word.length} of ${width} selected`, summary);
 }
 
-export function lark(params: URLSearchParams, showFields: (active: boolean) => void) {
+export function lark(
+  params: URLSearchParams,
+  show: (lesson: "trees" | "fields" | "tables") => void,
+) {
   const tokenMode = forms.length;
   const groupMode = tokenMode + 1;
   const fieldMode = groupMode + 1;
-  let form = initial(params, "form", fieldMode + 1);
+  const tableMode = fieldMode + 1;
+  let form = initial(params, "form", tableMode + 1);
+  let field = initial(params, "field", 65, 64) || 64;
+  const requested = initial(params, "cap", 64, 8);
+  let cap = requested >= 6 ? requested : 8;
+  const describe = () =>
+    show(form === fieldMode ? "fields" : form === tableMode ? "tables" : "trees");
   let width = initial(params, "width", widths.length + 1, widths.length) || widths.length;
   let mask = initial(params, "mask", 1 << width, 0b010101010101 & ((1 << width) - 1));
   let word = sampleWord(params.get("word"));
@@ -184,7 +194,7 @@ export function lark(params: URLSearchParams, showFields: (active: boolean) => v
   let size = initial(params, "size", lengths.length, lengths.length - 1);
   let path = form >= tokenMode ? 0 : initial(params, "path", routeCount(size, form));
   bar.innerHTML =
-    pills("grammar", "Grammar", [...forms, "Tokens", "Groups", "Fields"], form) +
+    pills("grammar", "Grammar", [...forms, "Tokens", "Groups", "Fields", "Tables"], form) +
     choice("field-width", "Width", widths, width - 1) +
     choice("letters", "Letters", lengths, size) +
     choice("word-size", "Letters", lengths.slice(0, 5), word.length - 1) +
@@ -205,6 +215,15 @@ export function lark(params: URLSearchParams, showFields: (active: boolean) => v
     wordSize.closest("label")!.hidden = form !== groupMode;
     declaration.closest("label")!.hidden = form !== tokenMode;
     fieldWidth.closest("label")!.hidden = form !== fieldMode;
+    if (form === tableMode) {
+      drawTable(field, cap, (nextField, nextCap) => {
+        field = nextField;
+        cap = nextCap;
+        saveOptions({ form, field, cap });
+      });
+      if (update) saveOptions({ form, field, cap });
+      return;
+    }
     if (form === fieldMode) {
       drawFields(width, mask, (next) => {
         mask = next;
@@ -266,7 +285,7 @@ export function lark(params: URLSearchParams, showFields: (active: boolean) => v
   }
   onPill("grammar", (value) => {
     form = value;
-    showFields(form === fieldMode);
+    describe();
     if (form === 0) path = 0;
     draw(true);
   });
@@ -283,6 +302,6 @@ export function lark(params: URLSearchParams, showFields: (active: boolean) => v
     size = next;
     draw(true);
   };
-  showFields(form === fieldMode);
+  describe();
   draw(false);
 }

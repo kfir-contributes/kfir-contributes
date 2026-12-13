@@ -4,6 +4,7 @@ import sparse from "../data/rank-sparse.json" with { type: "json" };
 import precision from "../data/rank-precision.json" with { type: "json" };
 import cases from "../src/cases.json" with { type: "json" };
 import fieldLesson from "../src/field-case.json" with { type: "json" };
+import tableLesson from "../src/table-case.json" with { type: "json" };
 import widths from "../data/optional-fields.json" with { type: "json" };
 
 const launchOptions = process.env.CHROME_PATH
@@ -533,6 +534,72 @@ try {
   }
   await page.setViewportSize({ width: 1200, height: 900 });
 
+  await page.getByRole("button", { name: "Tables", exact: true }).click();
+  assert.equal(await page.locator("#title").innerText(), tableLesson.title);
+  assert.equal(await page.locator("#links a").first().getAttribute("href"), tableLesson.walk);
+  const costs = () => page.locator("#table-rows td").allTextContents();
+  const last = [
+    "63",
+    "63",
+    "2,269",
+    "4,286",
+    "6",
+    "6",
+    "574",
+    "6,110",
+    "8",
+    "8",
+    "675",
+    "5,977",
+  ];
+  assert.deepEqual(await costs(), last);
+  assert.equal(await page.locator("#table-rows circle").count(), 3);
+  await roundTrip("lark?form=6&field=64&cap=8");
+  await page.getByRole("slider", { name: "Only field present" }).press("Home");
+  assert.equal(await page.evaluate(() => document.activeElement.id), "table-field");
+  assert.deepEqual(await costs(), last.with(0, "1").with(8, "1"));
+  await roundTrip("lark?form=6&field=1&cap=8");
+  await page.getByRole("slider", { name: "Step limit" }).press("Home");
+  assert.deepEqual((await costs()).slice(-4), last.slice(4, 8));
+  await roundTrip("lark?form=6&field=1&cap=6");
+  await page.locator("#table-cap").press("End");
+  assert.equal(await page.evaluate(() => document.activeElement.id), "table-cap");
+  assert.deepEqual((await costs()).slice(-4), last.with(0, "1").slice(0, 4));
+  await roundTrip("lark?form=6&field=1&cap=63");
+  await chapter("lark?form=6&field=0&cap=5");
+  await page.waitForFunction(() => document.getElementById("cap-number")?.textContent === "8");
+  assert.deepEqual(await costs(), last);
+  for (const width of [1360, 960, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const [field, cap] of [
+      [64, 6],
+      [1, 8],
+      [32, 27],
+      [64, 63],
+    ]) {
+      await chapter(`lark?form=6&field=${field}&cap=${cap}`);
+      await page.waitForFunction(
+        ([f, h]) =>
+          document.querySelector("#table-cap")?.value === String(h) &&
+          document.querySelector("#table-field")?.value === String(f),
+        [field, cap],
+      );
+      assert.ok(
+        await page.evaluate(() => {
+          const boxes = document.querySelectorAll(
+            "#stage, #controls, #grammar, .table-demo, .table-controls, .table-demo th, .table-demo td",
+          );
+          return (
+            document.documentElement.scrollWidth <= innerWidth + 1 &&
+            [...boxes].every((box) => box.scrollWidth <= box.clientWidth + 1)
+          );
+        }),
+        `Tables at ${width} with field ${field} and cap ${cap}`,
+      );
+    }
+  }
+  await page.setViewportSize({ width: 1200, height: 900 });
+
   await chapter("sql");
   assert.deepEqual(await page.locator(".flow .part").allTextContents(), [
     "ALTER DATABASE db",
@@ -874,7 +941,7 @@ try {
   await page.waitForFunction(() => location.hash === "#math");
   assert.deepEqual(errors, []);
   console.log(
-    "Eleven chapters, 70 flights, 27 sign tables on two input sets, 1,024 gap patterns, 32 token settings, 12 callback traces, 6 paired final notes, 4 split outlines, 12 float32 comparisons, 12 gap spacings, 3 mixed comparisons, 12 field widths in the selector and 290 responsive views verified offline.",
+    "Eleven chapters, 70 flights, 27 sign tables on two input sets, 1,024 gap patterns, 32 token settings, 12 callback traces, 6 paired final notes, 4 split outlines, 12 float32 comparisons, 12 gap spacings, 3 mixed comparisons, 12 field widths, three grouping policies and 310 responsive views verified offline.",
   );
 } finally {
   await browser.close();

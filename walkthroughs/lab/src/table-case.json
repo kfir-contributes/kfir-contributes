@@ -1,0 +1,12 @@
+{
+  "title": "Can 190 rules take 63 steps or just six?",
+  "lead": "A record has 64 optional fields. Only one is present. Every grouping below uses 190 grammar rules and 191 parser states, but reaching the same answer can take very different paths.",
+  "hint": "Move the field from 64 to 1. Then raise the step limit and watch the last row trade a longer worst case for a smaller table.",
+  "lesson": "Each step reduces one group. The first method peels off a field from the front. The second splits the fields in half. The last row finds the smallest LALR table under your limit and breaks ties in favor of fewer mask slots.",
+  "proof": "The Python and TypeScript searches agreed on 1,758 combinations of field count and step limit. Lark confirmed the table sizes and reductions for all 2,055 ordered groupings of two to nine fields.",
+  "limit": "These counts apply to a binary grammar of distinct optional terminals. Masks mark which fields are missing. A table entry is a populated cell. Neither measure gives elapsed time or total memory.",
+  "walk": "https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/field-shapes/README.md",
+  "source": "https://github.com/kfir-contributes/lark/commit/e6c735c0e9cec4354b4cd7dfe40f11ef4e4c25df",
+  "issue": "https://github.com/lark-parser/lark/issues/190",
+  "checks": "https://github.com/kfir-contributes/lark/actions/runs/49088706784"
+}

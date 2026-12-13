@@ -57,6 +57,8 @@ The fork limits the change to a single start production without rule priority. I
 
 **One limit remains visible at 64 fields.** For direct optional terminals the fork builds 190 productions with either `?` or brackets. The bracket version still stores 2,269 entries in its placeholder masks. A linear rule count alone cannot establish linear memory usage or faster parsing.
 
+[What happened when the parser was reused?](field-shapes/README.md) Splitting the grammar into halves reduced the 64-field masks to 574 entries. In a separate twelve-field test the smaller grammar won at 1,000 records and the original won at 200,000. All six paired runs agreed on which version was faster at each size.
+
 ## Reproduce the checks
 
 The [comparison script](https://github.com/kfir-contributes/lark/blob/de29e709e8d115ba75d542e7729cbfe4811ccce3/.github/check_fields.py) runs in two fresh Python processes. The verification branch adds a workflow and the script. Its parser source matches the [tested revision](https://github.com/kfir-contributes/lark/tree/f1460df0f2c313a60fe3930372f1d45121e4b85b).
