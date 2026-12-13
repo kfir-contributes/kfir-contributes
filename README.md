@@ -2,7 +2,7 @@
 
 [Leaflet merged a JavaScript fix for map requests](https://github.com/Leaflet/Leaflet/pull/10691). [Turf #3224](https://github.com/Turfjs/turf/pull/3224) addresses a geometry error in TypeScript. A [Python and C patch on a Bottleneck fork](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/moving-ranks.md) reduced one rolling-rank benchmark from 317 ms to 7.39 ms.
 
-**[Download eleven interactive examples (ZIP)](https://github.com/kfir-contributes/kfir-contributes/archive/0d1f9a49fc7df31e28ef8fc85ad0d0daa3ce0342.zip)** · [Quick tour](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/lab/README.md) · [Source and verification](#verification)
+**[Download eleven interactive examples (ZIP)](https://github.com/kfir-contributes/kfir-contributes/archive/3a23e7781536c5e69ba656bd6b5746866a4877fa.zip)** · [Quick tour](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/lab/README.md) · [Source and verification](#verification)
 
 Extract the archive and open `index.html`. Change an input to compare the results offline. **Print brief** gives you a one-page summary with links to code and tests.
 
@@ -74,7 +74,7 @@ A triangle search finds the cycle. Ties need a stronger check. Two tied items mu
 | **SQLFluff** · Python | A database setting could split into two commands without an error. The fork matched PostgreSQL on all 330 inputs, up from 34. | [Fork patch](https://github.com/kfir-contributes/sqlfluff/commit/ae54782f3d601739f96ca805d77b0bcf41f5fe54) · [Parser comparison](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/database-settings.md) |
 | **MapLibre** · TypeScript | A sidebar displaced a flying map’s destination. The fix reached the requested pixel in all 70 cases. | [Fork patch](https://github.com/kfir-contributes/maplibre-gl-js/compare/7f8c5489e12a60171e63d2b6e505aec03a39c355...1b3d7d13080b46d163b77d1c7bf8cd2bfdb46965) · [Flight paths](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/flight-padding.md) |
 | **Ajv** · TypeScript | A missing field check slipped through a tagged union. A static checker and runtime validation agreed on all 64 variants. | [Independent experiment](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/tagged-schema/README.md) |
-| **Mido** · Python | Closing a MIDI input could strand waiting readers. Two readers exited in all 600 simulated shutdowns, with 2,985 notes delivered exactly once. | [Fork patch](https://github.com/kfir-contributes/mido/commit/c1cd9e1af5c45e22f6a38540466d5d03c2450609) · [Race test](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/rtmidi-close.md) |
+| **Mido** · Python | Closing a MIDI input could strand waiting readers. Two readers exited in all 600 simulated shutdowns, with 2,985 notes delivered exactly once. | [Fork patch](https://github.com/kfir-contributes/mido/compare/d261ee41db32717fb73dfaa14162159fb6529ef5...d0fca4224ed522f59aafd901b7ba0ad239399ce9) · [Race test](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/rtmidi-close.md) |
 | **Mapbox Polylabel** · JavaScript | A geometric bound reduced a rectangle search from 116,466 probes to two. The center and radius stayed the same. | [Shared fork patch](https://github.com/mapbox/polylabel/issues/101#issuecomment-7637114787) · [Geometric proof](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/inradius.md) |
 
 <details>
@@ -121,9 +121,11 @@ A schema for cats and fish compiled even though the cat branch forgot a required
 
 ### Mido · Closing a MIDI input
 
-**Tested fork patch** · Python · [Issue #332](https://github.com/mido/mido/issues/332) · [Code and tests](https://github.com/kfir-contributes/mido/commit/c1cd9e1af5c45e22f6a38540466d5d03c2450609) · [Reproduce the race](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/rtmidi-close.md)
+**Tested fork patch** · Python · [Issue #332](https://github.com/mido/mido/issues/332) · [Code and tests](https://github.com/kfir-contributes/mido/compare/d261ee41db32717fb73dfaa14162159fb6529ef5...d0fca4224ed522f59aafd901b7ba0ad239399ce9) · [Reproduce the race](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/rtmidi-close.md)
 
 When a device closes, a reader waiting on an empty queue needs a wake-up signal. The patch puts a private marker behind any pending notes and passes it between readers. A simulated device exercised **600 shutdowns** with two readers. All 2,985 notes arrived exactly once, and both readers exited on every run.
+
+Those tests missed a [callback that closes its own input](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/rtmidi-close.md#when-a-callback-closes-its-own-input). The first patch could send the marker to a music application. The revision stops delivery at the closing note, keeps later notes available and avoids a call to a deleted device. All **136 closing cases** and 17 open-port controls passed on a simulated driver.
 
 ### Mapbox Polylabel · Knowing when to stop searching
 
@@ -137,12 +139,12 @@ Polylabel searches for the largest circle that fits in a polygon. A 32 × 2 rect
 
 ## Verification
 
-[Linux results for all eleven examples](https://github.com/kfir-contributes/kfir-contributes/actions/runs/49043912140) · [Exact revisions and commands](https://github.com/kfir-contributes/kfir-contributes/blob/07444b5a41b19593f4933a109bdf9261564077a2/.github/workflows/replay-walkthroughs.yml) · [Viewer source](https://github.com/kfir-contributes/kfir-contributes/tree/bc86fd37d167dab2687ea64d4b227bcde80b710f/walkthroughs/lab)
+[Linux results for all eleven examples](https://github.com/kfir-contributes/kfir-contributes/actions/runs/49046998645) · [Exact revisions and commands](https://github.com/kfir-contributes/kfir-contributes/blob/2d04c973dc0c1e82c1da99e6c207aa745a305b98/.github/workflows/replay-walkthroughs.yml) · [Viewer source](https://github.com/kfir-contributes/kfir-contributes/tree/b6f566889fec7a0b8882618e03c01a41a59c726f/walkthroughs/lab)
 
 The Linux jobs rebuild the viewer, test it offline and run the examples against pinned source revisions. The rank benchmark compares the patch with the original scan, an earlier revision and pandas. Its timings vary between runs. To verify the download, compare the SHA-256 of the extracted `index.html` with the value below.
 
 ```text
-64b8b67e0a24ea5bbc8a1821d41cfd6279a305edacd7affe47140770f739b1b3
+f6177ea73571b6ecddb2df79d4c5ed437d2dbf2dcc1e184a25771bca5f365877
 ```
 
 <details>
