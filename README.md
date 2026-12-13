@@ -2,9 +2,9 @@
 
 [Leaflet merged a JavaScript fix for map requests](https://github.com/Leaflet/Leaflet/pull/10691). The [open Turf PR](https://github.com/Turfjs/turf/pull/3224) fixes a gap in offset paths in TypeScript. A [Python and C patch on a Bottleneck fork](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/moving-ranks.md) reduced one rolling-rank benchmark from 317 ms to 7.39 ms.
 
-**[Download eleven interactive examples (ZIP)](https://github.com/kfir-contributes/kfir-contributes/archive/23a1fe9a4ce95ebcc7eb30841a4ab2f82f370dc6.zip)** · [Quick tour](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/lab/README.md) · [Source and verification](#verification)
+**[Download eleven interactive examples (ZIP)](https://github.com/kfir-contributes/kfir-contributes/archive/942423319cde8657694258b9c19d2a97ca00ff80.zip)** · [Quick tour](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/lab/README.md) · [Source and verification](#verification)
 
-Extract the archive and open `index.html`. Try **Turf** to inspect a missing corner or **Lark → Fields** to see a smaller grammar recognize the same inputs offline. **Print brief** gives you a one-page summary with links to code and tests.
+Extract the archive and open `index.html`. Try **Turf** to inspect a missing corner or **Lark → Tables** to see why one field can take 63 steps or six. **Print brief** gives you a one-page summary with links to code and tests.
 
 [Leaflet](#leaflet--getting-the-right-map-tile) · [Turf](#turf--the-missing-corner) · [Lark](#lark--which-duplicate-parses-are-real) · [Bottleneck](#bottleneck--reusing-a-moving-window) · [math.js](#mathjs--a-sorting-cycle-in-three-strings) · [Six more case studies](#six-more-case-studies)
 
@@ -47,10 +47,14 @@ Two grammars read `abcdefgh`. Both returned 256 identical-looking trees. One gra
 
 The Earley compiler now moves the empty choice outside the repeated step. An [independent counter](https://github.com/kfir-contributes/lark/blob/d9dba641e6778463e9f710c7a37885a9d510f91f/.github/check_repetitions.py) matched 10,287 of 13,716 cases before the patch and **all 13,716 afterward**. A [second check](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/repeated-optionals.md#counting-parses-without-listing-them) counted 2<sup>1024</sup> choices in 13,312 graph nodes without listing the trees.
 
-In **Lark → Fields**, switch from eight to nine optional letters. The number of valid inputs doubles while the fork starts sharing rules. For twelve letters this [compiler experiment](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/optional-fields.md) reduced **4,108 rules to 46**. Earley and LALR [agreed with the original](https://github.com/kfir-contributes/lark/actions/runs/49082741914/job/150981211356) on all 4,096 selections. The [viewer tests](https://github.com/kfir-contributes/kfir-contributes/blob/fe93858098f40a48065e154a42d5a72f2140f0c4/walkthroughs/lab/test/fields.test.mjs) check 45,057 field positions across 8,190 inputs of varying widths.
+In **Lark → Fields**, switch from eight to nine optional letters. The number of valid inputs doubles while the fork starts sharing rules. For twelve letters this [compiler experiment](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/optional-fields.md) reduced **4,108 rules to 46**. Earley and LALR [agreed with the original](https://github.com/kfir-contributes/lark/actions/runs/49082741914/job/150981211356) on all 4,096 selections.
+
+**When did the smaller grammar lose?** A [balanced version](https://github.com/kfir-contributes/lark/commit/e6c735c0e9cec4354b4cd7dfe40f11ef4e4c25df) cut setup time. LALR reductions per full twelve-letter record rose from 13 to 23. Including setup, the new version won at 1,000 records and lost at 200,000 in [six paired Windows runs](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/field-shapes/README.md). [Two Linux pairs](https://github.com/kfir-contributes/kfir-contributes/actions/runs/49090033151/job/151004233459) showed the same reversal.
 
 <details>
-<summary>How nested groups, a size limit and token filtering changed the fix</summary>
+<summary>Why parser costs differ and what the regression tests caught</summary>
+
+The [viewer tests](https://github.com/kfir-contributes/kfir-contributes/blob/41da74318eaeb08b6858286a562d02aa44b6a607/walkthroughs/lab/test/fields.test.mjs) check 45,057 field positions across 8,190 inputs of varying widths. In **Tables**, the [TypeScript search](https://github.com/kfir-contributes/kfir-contributes/blob/41da74318eaeb08b6858286a562d02aa44b6a607/walkthroughs/lab/src/table-plan.ts) counts entries in the parser states. The [Python search](https://github.com/kfir-contributes/kfir-contributes/blob/41da74318eaeb08b6858286a562d02aa44b6a607/walkthroughs/field-shapes/shapes.py) counts right turns in the grouping tree. The two searches agreed on 1,758 plans. Lark verified the [table sizes and reductions](https://github.com/kfir-contributes/kfir-contributes/blob/41da74318eaeb08b6858286a562d02aa44b6a607/walkthroughs/field-shapes/verify.py) for all 2,055 ordered binary groupings through nine fields.
 
 A [separate experiment](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/repeated-optionals.md#when-a-single-letter-has-117-parses) reduced 117 copies of one parse to a single result. In the control grammar, empty items had names and positions. The experiment preserved all 1,275 distinct trees.
 
@@ -158,7 +162,7 @@ When a device closes, a reader waiting on an empty queue needs a wake-up signal.
 
 Those tests missed a [callback that closes its own input](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/rtmidi-close.md#when-a-callback-closes-its-own-input). The first patch could send the marker to a music application. The revision stops delivery at the closing note, keeps later notes available and avoids a call to a deleted device. All **136 closing cases** and 17 open-port controls passed on a simulated driver.
 
-One [final note](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/rtmidi-close.md#can-a-note-arrive-after-the-end) could still arrive after the reader stopped. The writer and the closer now use a separate lock. The closer takes it after the driver returns, so a driver waiting for the writer can finish. Across **204 simulated cases**, late notes fell from 68 to zero. The [Linux replay](https://github.com/kfir-contributes/kfir-contributes/actions/runs/49084444948/job/150986556898) reproduces the failure first, then runs the fix and all 133 tests.
+One [final note](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/rtmidi-close.md#can-a-note-arrive-after-the-end) could still arrive after the reader stopped. The writer and the closer now use a separate lock. The closer takes it after the driver returns, so a driver waiting for the writer can finish. Across **204 simulated cases**, late notes fell from 68 to zero. The [Linux replay](https://github.com/kfir-contributes/kfir-contributes/actions/runs/49090033151/job/151004233388) reproduces the failure first, then runs the fix and all 133 tests.
 
 ### Mapbox Polylabel · Knowing when to stop searching
 
@@ -172,12 +176,12 @@ Polylabel searches for the largest circle that fits in a polygon. A 32 × 2 rect
 
 ## Verification
 
-[Linux results for all eleven examples](https://github.com/kfir-contributes/kfir-contributes/actions/runs/49084444948) · [Exact revisions and commands](https://github.com/kfir-contributes/kfir-contributes/blob/b6df85c659b141e9091936cdb368e8aa73211d28/.github/workflows/replay-walkthroughs.yml) · [Viewer source](https://github.com/kfir-contributes/kfir-contributes/tree/fe93858098f40a48065e154a42d5a72f2140f0c4/walkthroughs/lab)
+[Linux results for all eleven examples](https://github.com/kfir-contributes/kfir-contributes/actions/runs/49090033151) · [Exact revisions and commands](https://github.com/kfir-contributes/kfir-contributes/blob/ae699be3807748b19f836ef4247a3d8602879809/.github/workflows/replay-walkthroughs.yml) · [Viewer source](https://github.com/kfir-contributes/kfir-contributes/tree/41da74318eaeb08b6858286a562d02aa44b6a607/walkthroughs/lab)
 
-Linux rebuilds the viewer, runs its 32 tests and replays the examples against pinned source revisions. Chrome checks 290 layouts offline. The parser replay covers both engines at all twelve field widths. The rolling-rank checks compile six revisions, verify the saved results and compare two scan limits across 254 inputs. A separate timing test uses pandas on the same arrays. Timings vary between runs. To verify the download, compare the SHA-256 of the extracted `index.html` with the value below.
+Linux rebuilds the viewer, runs its 35 tests and replays the examples against pinned source revisions. Chrome checks 310 layouts offline. The parser checks cover both engines at all twelve field widths and compare construction cost with repeated use. The rolling-rank checks compile six revisions, verify the saved results and compare two scan limits across 254 inputs. A separate timing test uses pandas on the same arrays. Timings vary between runs. To verify the download, compare the SHA-256 of the extracted `index.html` with the value below.
 
 ```text
-915aabb030c9febc3a8e12b984bc3969cb51dce6d89ec89eaf09717aed057086
+5c1160fd5673b506b282bfaa5f740ba254830eca024324081a77ca3a07ea6a14
 ```
 
 <details>
