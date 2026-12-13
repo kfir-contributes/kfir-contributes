@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: fde27e8ffe9f38e659ec35db1e1b8d110b13976e
+          ref: 94bb8d47a764f42b97fd7e6542330b99c6be0a50
           path: portfolio
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
@@ -83,14 +83,16 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: kfir-contributes/mido
-          ref: d0fca4224ed522f59aafd901b7ba0ad239399ce9
-          fetch-depth: 3
+          ref: dd5a2e278e48c6f11e500c80fd888845d5b6c22a
+          fetch-depth: 4
           path: mido
           persist-credentials: false
-      - name: Reproduce the blocked reader and check every callback cutoff on three revisions
+      - name: Reproduce the blocked reader and compare all four versions of the MIDI queue
         run: |
-          test "$(git -C mido rev-parse HEAD^)" = "c1cd9e1af5c45e22f6a38540466d5d03c2450609"
-          test "$(git -C mido rev-parse HEAD~2)" = "d261ee41db32717fb73dfaa14162159fb6529ef5"
+          test "$(git -C mido rev-parse HEAD^)" = "d0fca4224ed522f59aafd901b7ba0ad239399ce9"
+          test "$(git -C mido rev-parse HEAD~2)" = "c1cd9e1af5c45e22f6a38540466d5d03c2450609"
+          test "$(git -C mido rev-parse HEAD~3)" = "d261ee41db32717fb73dfaa14162159fb6529ef5"
+          git -C mido show HEAD:tests/backends/test_rtmidi.py > "$RUNNER_TEMP/test_handoff.py"
           git -C mido switch --detach d261ee41db32717fb73dfaa14162159fb6529ef5
           python -m venv "$RUNNER_TEMP/midi"
           source "$RUNNER_TEMP/midi/bin/activate"
@@ -106,6 +108,20 @@ jobs:
           python "$test_case" --callbacks first
           python "$test_case"
           git -C mido switch --detach d0fca4224ed522f59aafd901b7ba0ad239399ce9
+          python "$test_case" --callbacks revised
+          python "$test_case"
+          python portfolio/walkthroughs/rtmidi_handoff.py before
+          python -m pip install -q 'pytest~=7.4.0'
+          if python -m pytest -q --color=no --tb=short "$RUNNER_TEMP/test_handoff.py" -k test_close_with_pending_callback > pending.log 2>&1; then
+            echo "The previous version should expose a note behind the marker"
+            exit 1
+          fi
+          cat pending.log
+          grep -F 'test_close_with_pending_callback[False]' pending.log
+          grep -F 'note=60, velocity=64' pending.log
+          grep -F '1 failed, 1 passed' pending.log
+          git -C mido switch --detach dd5a2e278e48c6f11e500c80fd888845d5b6c22a
+          python portfolio/walkthroughs/rtmidi_handoff.py after
           python "$test_case" --callbacks revised
           python "$test_case"
       - name: Run the whole Mido test suite and lint
@@ -243,7 +259,7 @@ jobs:
           dist=../../../turf/packages/turf-line-offset/dist
           node test/replay.mjs turf "$dist/before-1735.mjs" "$dist/index.js"
           node test/replay.mjs polylabel ../../../polylabel/before.mjs ../../../polylabel/polylabel.js
-          echo "988ea52129a0f474c869f4587eed70e9d76e384af90d3bdd19f83bd296c37cac  dist/index.html" | sha256sum --check
+          echo "1ab93316f4b1a09dfa99e8d7e6c82858d54d0c68db75a911211bc55a4d57b913  dist/index.html" | sha256sum --check
       - name: Exercise all eleven chapters offline in Chrome
         working-directory: portfolio/walkthroughs/lab
         run: |
@@ -292,7 +308,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: fde27e8ffe9f38e659ec35db1e1b8d110b13976e
+          ref: 94bb8d47a764f42b97fd7e6542330b99c6be0a50
           path: portfolio
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
