@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: 6a9ec464e1c0b2aea54485dca304889e98459d2c
+          ref: b892fa9b78501d5c919abdc9628d6dd0a6ab01f2
           path: portfolio
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
@@ -136,7 +136,7 @@ jobs:
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
           npm test
-      - name: Check strict cycles and tied orders against exhaustive oracles and math.js
+      - name: Reproduce string and mixed cycles, substitute lexical order and test the scalar comparator
         working-directory: portfolio/walkthroughs/natural-order
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
@@ -264,7 +264,7 @@ jobs:
           node test/replay.mjs turf "$dist/before-1735.mjs" "$dist/index.js"
           node test/replay.mjs split "$dist/first-join.mjs" "$dist/index.js"
           node test/replay.mjs polylabel ../../../polylabel/before.mjs ../../../polylabel/polylabel.js
-          echo "69651bbfc4d5c9190fd1ac730d6da1d3a5b9e9afd85f8eabc11faa18be07e7a8  dist/index.html" | sha256sum --check
+          echo "ef452d4afc12394eb9dea2f805f4622215edea2c3ca79ed7f681a9037e12a08b  dist/index.html" | sha256sum --check
       - name: Exercise all eleven chapters offline in Chrome
         working-directory: portfolio/walkthroughs/lab
         run: |
@@ -313,7 +313,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: 6a9ec464e1c0b2aea54485dca304889e98459d2c
+          ref: b892fa9b78501d5c919abdc9628d6dd0a6ab01f2
           path: portfolio
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
