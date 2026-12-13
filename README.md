@@ -1,10 +1,10 @@
 # Kfir · Open-source engineering
 
-[Leaflet merged a JavaScript fix for map requests](https://github.com/Leaflet/Leaflet/pull/10691). [Turf #3224](https://github.com/Turfjs/turf/pull/3224) addresses a geometry error in TypeScript. A [Python and C patch on a Bottleneck fork](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/moving-ranks.md) reduced one rolling-rank benchmark from 317 ms to 7.39 ms.
+[Leaflet merged a JavaScript fix for map requests](https://github.com/Leaflet/Leaflet/pull/10691). The [open Turf PR](https://github.com/Turfjs/turf/pull/3224) fixes a gap in offset paths in TypeScript. A [Python and C patch on a Bottleneck fork](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/moving-ranks.md) reduced one rolling-rank benchmark from 317 ms to 7.39 ms.
 
-**[Download eleven interactive examples (ZIP)](https://github.com/kfir-contributes/kfir-contributes/archive/61fd59cc3d03617c3960ffe618e76cb764dcf5a9.zip)** · [Quick tour](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/lab/README.md) · [Source and verification](#verification)
+**[Download eleven interactive examples (ZIP)](https://github.com/kfir-contributes/kfir-contributes/archive/23a1fe9a4ce95ebcc7eb30841a4ab2f82f370dc6.zip)** · [Quick tour](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/lab/README.md) · [Source and verification](#verification)
 
-Extract the archive and open `index.html`. Change an input to compare the results offline. **Print brief** gives you a one-page summary with links to code and tests.
+Extract the archive and open `index.html`. Try **Turf** to inspect a missing corner or **Lark → Fields** to see a smaller grammar recognize the same inputs offline. **Print brief** gives you a one-page summary with links to code and tests.
 
 [Leaflet](#leaflet--getting-the-right-map-tile) · [Turf](#turf--the-missing-corner) · [Lark](#lark--which-duplicate-parses-are-real) · [Bottleneck](#bottleneck--reusing-a-moving-window) · [math.js](#mathjs--a-sorting-cycle-in-three-strings) · [Six more case studies](#six-more-case-studies)
 
@@ -47,10 +47,12 @@ Two grammars read `abcdefgh`. Both returned 256 identical-looking trees. One gra
 
 The Earley compiler now moves the empty choice outside the repeated step. An [independent counter](https://github.com/kfir-contributes/lark/blob/d9dba641e6778463e9f710c7a37885a9d510f91f/.github/check_repetitions.py) matched 10,287 of 13,716 cases before the patch and **all 13,716 afterward**. A [second check](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/repeated-optionals.md#counting-parses-without-listing-them) counted 2<sup>1024</sup> choices in 13,312 graph nodes without listing the trees.
 
-A [separate experiment](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/repeated-optionals.md#when-a-single-letter-has-117-parses) reduced 117 copies of one parse to a single result. In the control grammar, empty items had names and positions. The experiment preserved all 1,275 distinct trees.
+In **Lark → Fields**, switch from eight to nine optional letters. The number of valid inputs doubles while the fork starts sharing rules. For twelve letters this [compiler experiment](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/optional-fields.md) reduced **4,108 rules to 46**. Earley and LALR [agreed with the original](https://github.com/kfir-contributes/lark/actions/runs/49082741914/job/150981211356) on all 4,096 selections. The [viewer tests](https://github.com/kfir-contributes/kfir-contributes/blob/fe93858098f40a48065e154a42d5a72f2140f0c4/walkthroughs/lab/test/fields.test.mjs) check 45,057 field positions across 8,190 inputs of varying widths.
 
 <details>
 <summary>How nested groups, a size limit and token filtering changed the fix</summary>
+
+A [separate experiment](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/repeated-optionals.md#when-a-single-letter-has-117-parses) reduced 117 copies of one parse to a single result. In the control grammar, empty items had names and positions. The experiment preserved all 1,275 distinct trees.
 
 A harder case appeared when one repetition sat inside another. An earlier patch returned three results for `ab` and six for `aabc`. In a group where letters stay in alphabetical order, every gap in those words can split or stay together. The right answers are **two and eight**. [All 3,114 nested checks passed](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/repeated-optionals.md#why-order-changes-the-count). In the viewer, choose **Lark → Groups** and reverse `ab` to force a split.
 
@@ -156,7 +158,7 @@ When a device closes, a reader waiting on an empty queue needs a wake-up signal.
 
 Those tests missed a [callback that closes its own input](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/rtmidi-close.md#when-a-callback-closes-its-own-input). The first patch could send the marker to a music application. The revision stops delivery at the closing note, keeps later notes available and avoids a call to a deleted device. All **136 closing cases** and 17 open-port controls passed on a simulated driver.
 
-One [final note](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/rtmidi-close.md#can-a-note-arrive-after-the-end) could still arrive after the reader stopped. The writer and the closer now use a separate lock. The closer takes it after the driver returns, so a driver waiting for the writer can finish. Across **204 simulated cases**, late notes fell from 68 to zero. The [Linux replay](https://github.com/kfir-contributes/kfir-contributes/actions/runs/49075478804/job/150958391848) reproduces the failure first, then runs the fix and all 133 tests.
+One [final note](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/rtmidi-close.md#can-a-note-arrive-after-the-end) could still arrive after the reader stopped. The writer and the closer now use a separate lock. The closer takes it after the driver returns, so a driver waiting for the writer can finish. Across **204 simulated cases**, late notes fell from 68 to zero. The [Linux replay](https://github.com/kfir-contributes/kfir-contributes/actions/runs/49084444948/job/150986556898) reproduces the failure first, then runs the fix and all 133 tests.
 
 ### Mapbox Polylabel · Knowing when to stop searching
 
@@ -170,12 +172,12 @@ Polylabel searches for the largest circle that fits in a polygon. A 32 × 2 rect
 
 ## Verification
 
-[Linux results for all eleven examples](https://github.com/kfir-contributes/kfir-contributes/actions/runs/49075478804) · [Exact revisions and commands](https://github.com/kfir-contributes/kfir-contributes/blob/843685b4290a29b5832d493d02a4f2350a34eb61/.github/workflows/replay-walkthroughs.yml) · [Viewer source](https://github.com/kfir-contributes/kfir-contributes/tree/b892fa9b78501d5c919abdc9628d6dd0a6ab01f2/walkthroughs/lab)
+[Linux results for all eleven examples](https://github.com/kfir-contributes/kfir-contributes/actions/runs/49084444948) · [Exact revisions and commands](https://github.com/kfir-contributes/kfir-contributes/blob/b6df85c659b141e9091936cdb368e8aa73211d28/.github/workflows/replay-walkthroughs.yml) · [Viewer source](https://github.com/kfir-contributes/kfir-contributes/tree/fe93858098f40a48065e154a42d5a72f2140f0c4/walkthroughs/lab)
 
-The Linux jobs rebuild the viewer, test it offline and run the examples against pinned source revisions. The rolling-rank checks compile six revisions, verify the saved results and compare two scan limits across 254 inputs. A separate timing test uses pandas on the same arrays. Timings vary between runs. To verify the download, compare the SHA-256 of the extracted `index.html` with the value below.
+Linux rebuilds the viewer, runs its 32 tests and replays the examples against pinned source revisions. Chrome checks 290 layouts offline. The parser replay covers both engines at all twelve field widths. The rolling-rank checks compile six revisions, verify the saved results and compare two scan limits across 254 inputs. A separate timing test uses pandas on the same arrays. Timings vary between runs. To verify the download, compare the SHA-256 of the extracted `index.html` with the value below.
 
 ```text
-ef452d4afc12394eb9dea2f805f4622215edea2c3ca79ed7f681a9037e12a08b
+915aabb030c9febc3a8e12b984bc3969cb51dce6d89ec89eaf09717aed057086
 ```
 
 <details>
