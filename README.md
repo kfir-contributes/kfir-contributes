@@ -1,6 +1,6 @@
 # Kfir · Open-source engineering
 
-[Leaflet merged a JavaScript fix for map requests](https://github.com/Leaflet/Leaflet/pull/10691). The [open Turf PR](https://github.com/Turfjs/turf/pull/3224) fixes a gap in offset paths in TypeScript. A [Python and C patch on a Bottleneck fork](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/moving-ranks.md) reduced one rolling-rank benchmark from 317 ms to 7.39 ms.
+[Leaflet merged a JavaScript fix for map requests](https://github.com/Leaflet/Leaflet/pull/10691). The [open Turf PR](https://github.com/Turfjs/turf/pull/3224) fixes a gap in offset paths in TypeScript. The [open Lark PR](https://github.com/lark-parser/lark/pull/1736) removes duplicate parses in Python while preserving the default result. A [Python and C patch on a Bottleneck fork](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/moving-ranks.md) reduced one rolling-rank benchmark from 317 ms to 7.39 ms.
 
 **[Download eleven interactive examples (ZIP)](https://github.com/kfir-contributes/kfir-contributes/archive/942423319cde8657694258b9c19d2a97ca00ff80.zip)** · [Quick tour](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/lab/README.md) · [Source and verification](#verification)
 
@@ -39,7 +39,7 @@ Start the same outline at a different corner. The result should stay fixed. A [s
 
 ## Lark · Which duplicate parses are real?
 
-**Tested fork patch** · Python · [Issue #1436](https://github.com/lark-parser/lark/issues/1436) · [Compiler and tests](https://github.com/kfir-contributes/lark/compare/70bc2f773a047b2212e5af45771e9852b07e73f3...0d1919c4689c1753b2262382cf87316b4a309c90) · [Ten Python configurations](https://github.com/kfir-contributes/lark/actions/runs/49093751163)
+**[Open PR · #1736](https://github.com/lark-parser/lark/pull/1736)** · Python · [Issue #1436](https://github.com/lark-parser/lark/issues/1436) · [Compiler and tests](https://github.com/kfir-contributes/lark/compare/70bc2f773a047b2212e5af45771e9852b07e73f3...0d1919c4689c1753b2262382cf87316b4a309c90) · [Ten Python configurations](https://github.com/kfir-contributes/lark/actions/runs/49093751163)
 
 Two grammars read `abcdefgh`. Both returned 256 identical-looking trees. One grammar repeated steps that consumed no input. The other offered two real choices per letter. Keeping just one tree would discard 255 valid choices.
 
@@ -132,7 +132,9 @@ The revision keeps one album for each path. A later lookup replaces a stale obje
 
 **Tested fork patch** · Python · [Issue and reporter’s reply](https://github.com/sqlfluff/sqlfluff/issues/9479#issuecomment-7638839081) · [Grammar and fixtures](https://github.com/kfir-contributes/sqlfluff/commit/ae54782f3d601739f96ca805d77b0bcf41f5fe54)
 
-SQLFluff rejected a valid PostgreSQL list of schemas at the first comma. A second input revealed a quieter failure. The parser read `ALTER DATABASE db SET default_transaction_read_only = ON;` as **two statements with zero errors**.
+[Another contributor’s PR #9490](https://github.com/sqlfluff/sqlfluff/pull/9490) resolved this upstream. The same 330 inputs also matched PostgreSQL on [SQLFluff after the merge](https://github.com/sqlfluff/sqlfluff/commit/392f30c204f93adc66491ab4a88c50b1e4301599).
+
+The original SQLFluff parser rejected a valid PostgreSQL list of schemas at the first comma. A second input revealed a quieter failure. The parser read `ALTER DATABASE db SET default_transaction_read_only = ON;` as **two statements with zero errors**.
 
 The patch reuses the existing list grammar and keeps the setting attached to its database. On **330 generated inputs**, the original code matched PostgreSQL’s parser on 34. The patch matched all 330 on statement boundaries, scope, assignment kind, parameter and ordered values.
 

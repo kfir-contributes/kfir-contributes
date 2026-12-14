@@ -1,6 +1,6 @@
 # Lark · Which duplicate parses are real?
 
-**Focused Python patch on a fork** · [Issue #1436](https://github.com/lark-parser/lark/issues/1436) · [Compiler and regression tests](https://github.com/kfir-contributes/lark/compare/70bc2f773a047b2212e5af45771e9852b07e73f3...0d1919c4689c1753b2262382cf87316b4a309c90) · [Python matrix](https://github.com/kfir-contributes/lark/actions/runs/49093751163) · [Earlier four-way comparison](https://github.com/kfir-contributes/lark/actions/runs/49060215648)
+**[Open Python PR · #1736](https://github.com/lark-parser/lark/pull/1736)** · [Issue #1436](https://github.com/lark-parser/lark/issues/1436) · [Compiler and regression tests](https://github.com/kfir-contributes/lark/compare/70bc2f773a047b2212e5af45771e9852b07e73f3...0d1919c4689c1753b2262382cf87316b4a309c90) · [Python matrix](https://github.com/kfir-contributes/lark/actions/runs/49093751163) · [Earlier four-way comparison](https://github.com/kfir-contributes/lark/actions/runs/49060215648)
 
 Give two grammars the text `abcdefgh`. One has a separate optional group for each letter. The other lets either of two rules read each letter. Lark returned 256 identical-looking trees for each grammar.
 
