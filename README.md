@@ -1,35 +1,33 @@
-# Kfir · Open-source engineering
+# Kfir · Python & TypeScript
 
-[Leaflet merged a JavaScript fix for map requests](https://github.com/Leaflet/Leaflet/pull/10691). The [open Turf PR](https://github.com/Turfjs/turf/pull/3224) fixes a gap in offset paths in TypeScript. The [open Lark PR](https://github.com/lark-parser/lark/pull/1736) removes duplicate parses in Python while preserving the default result. A [Python and C patch on a Bottleneck fork](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/moving-ranks.md) reduced one rolling-rank benchmark from 317 ms to 7.39 ms.
+I build data pipelines and web services. When I review a patch, I ask **what could still be wrong if every test passed?**
 
-**[Download eleven interactive examples (ZIP)](https://github.com/kfir-contributes/kfir-contributes/archive/942423319cde8657694258b9c19d2a97ca00ff80.zip)** · [Quick tour](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/lab/README.md) · [Source and verification](#verification)
+[LinkedIn](https://www.linkedin.com/in/kfir-contributes/) · [Eleven interactive examples](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/lab/README.md) · [Source and tests](https://github.com/kfir-contributes/kfir-contributes/tree/showcase/walkthroughs/lab) · [Verification](#verification)
 
-Extract the archive and open `index.html`. Try **Turf** to inspect a missing corner or **Lark → Tables** to see why one field can take 63 steps or six. **Print brief** gives you a one-page summary with links to code and tests.
-
-[Leaflet](#leaflet--getting-the-right-map-tile) · [Turf](#turf--the-missing-corner) · [Lark](#lark--which-duplicate-parses-are-real) · [Bottleneck](#bottleneck--reusing-a-moving-window) · [math.js](#mathjs--a-sorting-cycle-in-three-strings) · [Six more case studies](#six-more-case-studies)
-
-## Leaflet · Getting the right map tile
-
-**[Merged upstream · #10691](https://github.com/Leaflet/Leaflet/commit/d912d524ff5d7d49a3f8ed25b555811393ca2415)** · JavaScript · [Patch and browser test](https://github.com/Leaflet/Leaflet/pull/10691/files) · [Reviewer feedback](https://github.com/Leaflet/Leaflet/pull/10691#discussion_r4885918332) · [Revision](https://github.com/Leaflet/Leaflet/pull/10691#discussion_r4894452081) · [Approval](https://github.com/Leaflet/Leaflet/pull/10691#pullrequestreview-6314788697)
-
-A map tile could load successfully and show the wrong region. Leaflet recognized northing-first coordinates for one built-in system. A custom coordinate system can now declare that order through `yx`, a name suggested during review. The merge closed [an issue reported in February 2016](https://github.com/Leaflet/Leaflet/issues/4253).
-
-The test deliberately uses unequal bounds. For the same tile, WMS 1.1 must send `10,15,25,35` and WMS 1.3 must send `15,10,35,25`. [Run the example](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/leaflet-wms.md) · [Upstream Chromium, Firefox and WebKit results](https://github.com/Leaflet/Leaflet/actions/runs/49014233024)
+| Contribution | What the test catches | Upstream |
+| --- | --- | --- |
+| [Leaflet](#leaflet--getting-the-right-map-tile) · JavaScript | A valid map request can return the [wrong region](https://github.com/Leaflet/Leaflet/pull/10691/files). | [Merged #10691](https://github.com/Leaflet/Leaflet/pull/10691) |
+| [Lark](#lark--which-duplicate-parses-are-real) · Python | [Removing duplicate trees](https://github.com/lark-parser/lark/pull/1736/files) can erase a real interpretation. | [Open #1736](https://github.com/lark-parser/lark/pull/1736) |
+| [Turf](#turf--the-missing-corner) · TypeScript | A path can close at the [wrong corner](https://github.com/Turfjs/turf/pull/3224/files). | [Open #3224](https://github.com/Turfjs/turf/pull/3224) |
 
 ## Turf · The missing corner
 
-**[Open PR · #3224](https://github.com/Turfjs/turf/pull/3224)** · TypeScript · [Issue #1735](https://github.com/Turfjs/turf/issues/1735) · [Patch and tests](https://github.com/Turfjs/turf/pull/3224/files) · [Full workspace run](https://github.com/kfir-contributes/turf/actions/runs/49065391537)
-
-Offset all four sides of a rectangle by one degree. The first and last edges drift apart. Copying the first point to the end hides the gap and tilts the left side.
+Start with a rectangle whose lower-left corner is at the origin. Move every side outward by one unit. The bottom edge moves down and the left edge moves left. Copying the first endpoint onto the last one closes the gap, but it tilts the left edge.
 
 [![An open gap, a slanted side after copying the endpoint, and a correct right angle after intersecting the shifted edges.](https://raw.githubusercontent.com/kfir-contributes/kfir-contributes/showcase/walkthroughs/offset.svg)](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/closed-line-offsets.md)
+
+The shifted edges should meet at `(−1, −1)`. The shortcut puts the corner at `(0, −1)`. Both paths pass a test for closure. Only one keeps the left edge vertical.
+
+My [TypeScript patch](https://github.com/Turfjs/turf/pull/3224) intersects the two shifted edges. The [regression tests](https://github.com/Turfjs/turf/pull/3224/files) rotate the starting vertex and check each expected corner. [Walk through the geometry](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/closed-line-offsets.md)
+
+<details>
+<summary>How a second test caught a point sliding along a straight edge</summary>
+
+**[Open PR · #3224](https://github.com/Turfjs/turf/pull/3224)** · TypeScript · [Issue #1735](https://github.com/Turfjs/turf/issues/1735) · [Patch and tests](https://github.com/Turfjs/turf/pull/3224/files) · [Fork test run](https://github.com/kfir-contributes/turf/actions/runs/49065391537)
 
 The patch intersects the last and first shifted segments. Keeping each segment intact also prevents a short edge from losing its direction before the next join.
 
 **The distance test missed a point sliding along a straight side.** The offset distance was right, but the first patch misplaced that point in 7,250 of 131,250 generated cases. The [revision](https://github.com/kfir-contributes/turf/commit/389ac9c8fa9824693b716ba740074bbe6c8fce53) passed them all. In **Turf → Split side**, reverse the path to see the [error the distance check missed](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/closed-line-offsets.md#can-the-right-distance-hide-a-wrong-point).
-
-<details>
-<summary>What changing the starting point revealed</summary>
 
 An [independent check](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/check-offsets.mjs) measures the signed distance at both ends of every edge. The patch passed **8,640 grid cases**. The copy shortcut failed all 3,744 closed cases.
 
@@ -39,20 +37,26 @@ Start the same outline at a different corner. The result should stay fixed. A [s
 
 ## Lark · Which duplicate parses are real?
 
-**[Open PR · #1736](https://github.com/lark-parser/lark/pull/1736)** · Python · [Issue #1436](https://github.com/lark-parser/lark/issues/1436) · [Compiler and tests](https://github.com/kfir-contributes/lark/compare/70bc2f773a047b2212e5af45771e9852b07e73f3...0d1919c4689c1753b2262382cf87316b4a309c90) · [Ten Python configurations](https://github.com/kfir-contributes/lark/actions/runs/49093751163)
-
 Two grammars read `abcdefgh`. Both returned 256 identical-looking trees. One grammar repeated steps that consumed no input. The other offered two real choices per letter. Keeping just one tree would discard 255 valid choices.
 
 [![Two grammars with the same visible tree. Removing empty steps changes 256 results to one in the first grammar and preserves all 256 in the second.](https://raw.githubusercontent.com/kfir-contributes/kfir-contributes/showcase/walkthroughs/parse-trees.svg)](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/repeated-optionals.md)
 
+My [Python patch](https://github.com/lark-parser/lark/pull/1736) takes redundant empty steps out of the loop when Earley keeps alternatives. An earlier version changed the default answer. A [regression test](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/repeated-optionals.md#when-the-default-answer-changed) checks both modes.
+
+[Compiler and tests](https://github.com/lark-parser/lark/pull/1736/files) · [Upstream checks](https://github.com/lark-parser/lark/pull/1736/checks) · [Reproduce the ambiguity](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/repeated-optionals.md)
+
+<details>
+<summary>Parser limits, independent counts and separate compiler experiments</summary>
+
+**[Open PR · #1736](https://github.com/lark-parser/lark/pull/1736)** · Python · [Issue #1436](https://github.com/lark-parser/lark/issues/1436) · [Compiler and tests](https://github.com/kfir-contributes/lark/compare/70bc2f773a047b2212e5af45771e9852b07e73f3...0d1919c4689c1753b2262382cf87316b4a309c90) · [Ten Python configurations](https://github.com/kfir-contributes/lark/actions/runs/49093751163)
+
 When a caller asks for all interpretations, the patch moves the empty choice outside the repeated step. The [default answer](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/repeated-optionals.md#when-the-default-answer-changed) stays the same. An [independent counter](https://github.com/kfir-contributes/lark/blob/d9dba641e6778463e9f710c7a37885a9d510f91f/.github/check_repetitions.py) matched 10,287 of 13,716 cases before the patch and **all 13,716 afterward**. A [second check](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/repeated-optionals.md#counting-parses-without-listing-them) counted 2<sup>1024</sup> choices in 13,312 graph nodes without listing the trees.
+
+**Scope.** Repeated placeholders can produce infinitely many visible results. The [open PR](https://github.com/lark-parser/lark/pull/1736) describes the remaining limitation. The optional-field experiments below are separate from that submission.
 
 In **Lark → Fields**, switch from eight to nine optional letters. The number of valid inputs doubles while the fork starts sharing rules. For twelve letters this [compiler experiment](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/optional-fields.md) reduced **4,108 rules to 46**. Earley and LALR [agreed with the original](https://github.com/kfir-contributes/lark/actions/runs/49082741914/job/150981211356) on all 4,096 selections.
 
 **When did the smaller grammar lose?** A [balanced version](https://github.com/kfir-contributes/lark/commit/e6c735c0e9cec4354b4cd7dfe40f11ef4e4c25df) cut setup time. LALR reductions per full twelve-letter record rose from 13 to 23. Including setup, the new version won at 1,000 records and lost at 200,000 in [six paired Windows runs](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/field-shapes/README.md). [Two Linux pairs](https://github.com/kfir-contributes/kfir-contributes/actions/runs/49090033151/job/151004233459) showed the same reversal.
-
-<details>
-<summary>Why parser costs differ and what the regression tests caught</summary>
 
 The [viewer tests](https://github.com/kfir-contributes/kfir-contributes/blob/41da74318eaeb08b6858286a562d02aa44b6a607/walkthroughs/lab/test/fields.test.mjs) check 45,057 field positions across 8,190 inputs of varying widths. In **Tables**, the [TypeScript search](https://github.com/kfir-contributes/kfir-contributes/blob/41da74318eaeb08b6858286a562d02aa44b6a607/walkthroughs/lab/src/table-plan.ts) counts entries in the parser states. The [Python search](https://github.com/kfir-contributes/kfir-contributes/blob/41da74318eaeb08b6858286a562d02aa44b6a607/walkthroughs/field-shapes/shapes.py) counts right turns in the grouping tree. The two searches agreed on 1,758 plans. Lark verified the [table sizes and reductions](https://github.com/kfir-contributes/kfir-contributes/blob/41da74318eaeb08b6858286a562d02aa44b6a607/walkthroughs/field-shapes/verify.py) for all 2,055 ordered binary groupings through nine fields.
 
@@ -66,18 +70,51 @@ An earlier version broke [a second parser](https://github.com/kfir-contributes/k
 
 </details>
 
-## Bottleneck · Reusing a moving window
+## Leaflet · Getting the right map tile
 
-**Tested fork patch** · Python and C · [Issue #466](https://github.com/pydata/bottleneck/issues/466) · [Patch, tests and benchmark](https://github.com/kfir-contributes/bottleneck/compare/e369acbfaeb3bf4c84864a8613f7b1271fb39b74...c078565f09c4dd040a7e632b034cf51ba2e86c49) · [Timing study](https://github.com/kfir-contributes/bottleneck/actions/runs/49038880886) · [Project CI](https://github.com/kfir-contributes/bottleneck/actions/runs/49072370115)
+A map tile could load successfully and show the wrong region. Leaflet recognized northing-first coordinates for one built-in system. A custom coordinate system can now declare that order through `yx`, a name suggested during review. The merge closed [an issue reported in February 2016](https://github.com/Leaflet/Leaflet/issues/4253).
 
-With a 4,096-value window, a one-position shift could trigger 4,095 repeated comparisons. The patch sorts overlapping blocks and updates counts in a Fenwick tree. Scratch space grows with the window size.
+The test deliberately uses unequal bounds. For the same tile, WMS 1.1 must send `10,15,25,35` and WMS 1.3 must send `15,10,35,25`. [Run the example](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/leaflet-wms.md) · [Upstream Chromium, Firefox and WebKit results](https://github.com/Leaflet/Leaflet/actions/runs/49014233024)
+
+**[Merged upstream · #10691](https://github.com/Leaflet/Leaflet/commit/d912d524ff5d7d49a3f8ed25b555811393ca2415)** · JavaScript · [Patch and browser test](https://github.com/Leaflet/Leaflet/pull/10691/files) · [Reviewer feedback](https://github.com/Leaflet/Leaflet/pull/10691#discussion_r4885918332) · [Revision](https://github.com/Leaflet/Leaflet/pull/10691#discussion_r4894452081) · [Approval](https://github.com/Leaflet/Leaflet/pull/10691#pullrequestreview-6314788697)
+
+## Verification
+
+The [offline viewer](https://github.com/kfir-contributes/kfir-contributes/tree/showcase/walkthroughs/lab) uses TypeScript for the examples and Python and Node.js to replay them. Each chapter links to its evidence. The Lark demo uses an [earlier experiment](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/repeated-optionals.md). See the [PR](https://github.com/lark-parser/lark/pull/1736) for the submitted change.
+
+**[Download eleven interactive examples (ZIP)](https://github.com/kfir-contributes/kfir-contributes/archive/942423319cde8657694258b9c19d2a97ca00ff80.zip)** · [Quick tour](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/lab/README.md) · [Recorded run](https://github.com/kfir-contributes/kfir-contributes/actions/runs/49090033151)
+
+Extract the archive and open `index.html`. Try **Turf** to inspect a missing corner or **Lark → Tables** to see why one field can take 63 steps or six. **Print brief** gives you a one-page summary with links to code and tests.
+
+<details>
+<summary>Build instructions, pinned revisions and download checksum</summary>
+
+[Linux results for all eleven examples](https://github.com/kfir-contributes/kfir-contributes/actions/runs/49090033151) · [Exact revisions and commands](https://github.com/kfir-contributes/kfir-contributes/blob/ae699be3807748b19f836ef4247a3d8602879809/.github/workflows/replay-walkthroughs.yml) · [Viewer source](https://github.com/kfir-contributes/kfir-contributes/tree/41da74318eaeb08b6858286a562d02aa44b6a607/walkthroughs/lab)
+
+Linux rebuilds the viewer, runs its 35 tests and replays the examples against pinned source revisions. Chrome checks 310 layouts offline. The parser checks cover both engines at all twelve field widths and compare construction cost with repeated use. The rolling-rank checks compile six revisions, verify the saved results and compare two scan limits across 254 inputs. A separate timing test uses pandas on the same arrays. Timings vary between runs. To verify the download, compare the SHA-256 of the extracted `index.html` with the value below.
+
+```text
+5c1160fd5673b506b282bfaa5f740ba254830eca024324081a77ca3a07ea6a14
+```
+
+</details>
+
+## More engineering work
+
+[Bottleneck](#bottleneck--reusing-a-moving-window) · [math.js](#mathjs--a-sorting-cycle-in-three-strings) · [Six more case studies](#six-more-case-studies)
+
+### Bottleneck · Reusing a moving window
+
+With a 4,096-value window, a one-position shift could trigger 4,095 repeated comparisons. The patch sorts overlapping blocks and updates counts in a Fenwick tree. Scratch space grows with the window size. [Python and C study on the fork](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/moving-ranks.md)
+
+<details>
+<summary>Compare the benchmark, timing limits and precision tests</summary>
+
+**Tested fork patch** · Python and C · [Issue #466](https://github.com/pydata/bottleneck/issues/466) · [Patch, tests and benchmark](https://github.com/kfir-contributes/bottleneck/compare/e369acbfaeb3bf4c84864a8613f7b1271fb39b74...c078565f09c4dd040a7e632b034cf51ba2e86c49) · [Timing study](https://github.com/kfir-contributes/bottleneck/actions/runs/49038880886) · [Fork checks](https://github.com/kfir-contributes/bottleneck/actions/runs/49072370115)
 
 [![A Linux benchmark with 32,768 inputs and a 4,096-value window. The random case fell from 317.029 ms to 7.388 ms.](https://raw.githubusercontent.com/kfir-contributes/kfir-contributes/showcase/walkthroughs/rank-times.svg)](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/moving-ranks.md)
 
 The [precision fix](https://github.com/kfir-contributes/bottleneck/actions/runs/49049726660/job/150875613396) matched **3,623,724 outputs** on 720 arrays and passed all 399 wide-window checks against exact fractions. In that run the original took 342.59 ms and the revised patch took 8.25 ms. The original was faster when every reading was missing.
-
-<details>
-<summary>Why seven ranks needed seven sorts, and how later readings changed earlier ranks</summary>
 
 **Seven ranks, seven sorts.** Require all 4,096 readings. A gap every 4,096 positions leaves [no valid windows](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/moving-ranks.md#when-a-block-needs-no-sorting). Move the gaps one place farther apart and seven windows qualify. Scanning just those seven cut the median from [8.993 ms to 0.112 ms](https://github.com/kfir-contributes/bottleneck/actions/runs/49071961009/job/150947365835). The empty case got slightly slower. [Why stop at 32?](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/moving-ranks.md#seven-windows-and-seven-sorts) · [254 comparisons](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/lab/data/rank-sparse.csv)
 
@@ -89,19 +126,27 @@ Two Linux builds repeated the original benchmark, going from [351.89 to 8.18 ms]
 
 </details>
 
-## math.js · A sorting cycle in three strings
-
-**Acknowledged upstream** · TypeScript · [Maintainer’s question](https://github.com/josdejong/mathjs/issues/3855#issuecomment-7320209393) · [Counterexample](https://github.com/josdejong/mathjs/issues/3855#issuecomment-7653089561) · [Graph search](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/natural-order/cycle.ts) · [Tests](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/natural-order/cycle.test.ts)
+### math.js · A sorting cycle in three strings
 
 In math.js 15.3.0, natural sorting ranks `"0.5" < "1e-7" < "1e-6" < "0.5"`. Each pair gives opposite signs when reversed. Mixing numeric and text comparisons creates the cycle.
 
 [gwhitney updated the issue](https://github.com/josdejong/mathjs/issues/3855#issuecomment-7656102236) to include this failure and confirmed the example will help evaluate a future fix.
 
+<details>
+<summary>Check transitivity, ties and mixed types</summary>
+
+**Acknowledged upstream** · TypeScript · [Maintainer’s question](https://github.com/josdejong/mathjs/issues/3855#issuecomment-7320209393) · [Counterexample](https://github.com/josdejong/mathjs/issues/3855#issuecomment-7653089561) · [Graph search](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/natural-order/cycle.ts) · [Tests](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/natural-order/cycle.test.ts)
+
 A triangle search finds the cycle. Ties need a stronger check. Two tied items must compare the same way against every third item. A [TypeScript verifier](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/natural-order/audit.md) returns the conflicting inputs in quadratic time and linear space. It agreed with an independent check on **78,732 comparison tables**. [Run the example and trace the conversions](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/natural-order/README.md)
 
 **A separate experiment.** Replacing the text comparator removed the string cycle. The [mixed-type cycle](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/natural-order/mixed.md) survived. In one sample of 36 values, keeping BigInts and numbers together removed all 272 cycles by changing only Boolean–BigInt comparisons. [TypeScript control](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/natural-order/mixed.ts) · [Exact numeric checks](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/natural-order/mixed.test.ts)
 
-## Six more case studies
+</details>
+
+### Six more case studies
+
+<details>
+<summary>Explore beets, SQLFluff, MapLibre, Ajv, Mido and Polylabel</summary>
 
 | Project | Problem and result | Evidence |
 | --- | --- | --- |
@@ -111,9 +156,6 @@ A triangle search finds the cycle. Ties need a stronger check. Two tied items mu
 | **Ajv** · TypeScript | A missing field check slipped through a tagged union. A static checker and runtime validation agreed on all 64 variants. | [Independent experiment](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/tagged-schema/README.md) |
 | **Mido** · Python | Closing a MIDI input could strand waiting readers. Two readers exited in all 600 simulated shutdowns, with 2,985 notes delivered exactly once. | [Fork patch](https://github.com/kfir-contributes/mido/compare/d261ee41db32717fb73dfaa14162159fb6529ef5...dd5a2e278e48c6f11e500c80fd888845d5b6c22a) · [Race test](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/rtmidi-close.md) |
 | **Mapbox Polylabel** · JavaScript | A geometric bound reduced a rectangle search from 116,466 probes to two. The center and radius stayed the same. | [Shared fork patch](https://github.com/mapbox/polylabel/issues/101#issuecomment-7637114787) · [Geometric proof](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/inradius.md) |
-
-<details>
-<summary>Inspect the failures, test results and limitations for these six projects</summary>
 
 ### beets · A filename that never existed
 
@@ -175,16 +217,6 @@ Polylabel searches for the largest circle that fits in a polygon. A 32 × 2 rect
 [See the proof and run twelve comparisons](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/inradius.md) · [Independent geometry checks](https://github.com/kfir-contributes/kfir-contributes/blob/showcase/walkthroughs/inradius.mjs)
 
 </details>
-
-## Verification
-
-[Linux results for all eleven examples](https://github.com/kfir-contributes/kfir-contributes/actions/runs/49090033151) · [Exact revisions and commands](https://github.com/kfir-contributes/kfir-contributes/blob/ae699be3807748b19f836ef4247a3d8602879809/.github/workflows/replay-walkthroughs.yml) · [Viewer source](https://github.com/kfir-contributes/kfir-contributes/tree/41da74318eaeb08b6858286a562d02aa44b6a607/walkthroughs/lab)
-
-Linux rebuilds the viewer, runs its 35 tests and replays the examples against pinned source revisions. Chrome checks 310 layouts offline. The parser checks cover both engines at all twelve field widths and compare construction cost with repeated use. The rolling-rank checks compile six revisions, verify the saved results and compare two scan limits across 254 inputs. A separate timing test uses pandas on the same arrays. Timings vary between runs. To verify the download, compare the SHA-256 of the extracted `index.html` with the value below.
-
-```text
-5c1160fd5673b506b282bfaa5f740ba254830eca024324081a77ca3a07ea6a14
-```
 
 <details>
 <summary>Additional regression tests and investigations</summary>
